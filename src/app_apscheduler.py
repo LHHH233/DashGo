@@ -520,6 +520,8 @@ if __name__ == '__main__':
         jobstores = {'default': SQLAlchemyJobStore(url=f'sqlite:///{SqlDbConf.SQLITE_DB_PATH}?timeout=20')}
     elif SqlDbConf.RDB_TYPE == 'mysql':
         jobstores = {'default': SQLAlchemyJobStore(url=f'mysql+pymysql://{SqlDbConf.USER}:{SqlDbConf.PASSWORD}@{SqlDbConf.HOST}:{SqlDbConf.PORT}/{SqlDbConf.DATABASE}')}
+    elif SqlDbConf.RDB_TYPE == 'postgres':
+        jobstores = {'default': SQLAlchemyJobStore(url=f'postgresql+psycopg2://{SqlDbConf.USER}:{SqlDbConf.PASSWORD}@{SqlDbConf.HOST}:{SqlDbConf.PORT}/{SqlDbConf.DATABASE}')}
     truncate_apscheduler_running()
     executors = {
         'default': ThreadPoolExecutor(64),

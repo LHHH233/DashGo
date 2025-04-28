@@ -7,6 +7,7 @@ from common.utilities import util_menu_access
 import json
 import hashlib
 from peewee import DoesNotExist, fn, MySQLDatabase, SqliteDatabase, IntegrityError, JOIN, Case
+from peewee import PostgresqlDatabase
 from common.utilities.util_logger import Log
 from common.utilities.util_menu_access import get_menu_access
 from ..entity.table_user import SysUser, SysRoleAccessMeta, SysUserRole, SysGroupUser, SysRole, SysGroupRole, SysGroup
@@ -67,6 +68,8 @@ def get_user_info(user_names: Optional[List[str]] = None, exclude_role_admin=Fal
         user_roles_agg = fn.JSON_ARRAYAGG(SysUserRole.role_name).alias('user_roles')
     elif isinstance(database, SqliteDatabase):
         user_roles_agg = fn.GROUP_CONCAT(SysUserRole.role_name, '○').alias('user_roles')
+    elif isinstance(database, PostgresqlDatabase):
+        user_roles_agg = fn.ARRAY_AGG(SysUserRole.role_name).alias('user_roles')
     else:
         raise NotImplementedError('Unsupported database type')
     query = (
@@ -110,6 +113,8 @@ def get_user_info(user_names: Optional[List[str]] = None, exclude_role_admin=Fal
             user['user_roles'] = [i for i in json.loads(user['user_roles']) if i] if user['user_roles'] else []
         elif isinstance(database, SqliteDatabase):
             user['user_roles'] = user['user_roles'].split('○') if user['user_roles'] else []
+        elif isinstance(database, PostgresqlDatabase):
+            user['user_roles'] = [i for i in user['user_roles'] if i] if user['user_roles'] else []
         else:
             raise NotImplementedError('Unsupported database type')
         user_infos.append(UserInfo(**user))
@@ -435,6 +440,8 @@ def get_roles_from_user_name(user_name: str, exclude_disabled=True) -> List[str]
         roles_agg = fn.JSON_ARRAYAGG(SysRole.role_name).alias('role_names')
     elif isinstance(database, SqliteDatabase):
         roles_agg = fn.GROUP_CONCAT(SysRole.role_name, '○').alias('role_names')
+    elif isinstance(database, PostgresqlDatabase):
+        roles_agg = fn.ARRAY_AGG(SysRole.role_name).alias('role_names')
     else:
         raise NotImplementedError('Unsupported database type')
 
@@ -453,6 +460,8 @@ def get_roles_from_user_name(user_name: str, exclude_disabled=True) -> List[str]
         role_names = json.loads(result['role_names']) if result['role_names'] else []
     elif isinstance(database, SqliteDatabase):
         role_names = result['role_names'].split('○') if result['role_names'] else []
+    elif isinstance(database, PostgresqlDatabase):
+        role_names = [i for i in result['role_names'] if i] if result['role_names'] else []
     else:
         raise NotImplementedError('Unsupported database type')
 
@@ -467,6 +476,8 @@ def get_user_access_meta(user_name: str, exclude_disabled=True) -> Set[str]:
         access_meta_agg = fn.JSON_ARRAYAGG(SysRoleAccessMeta.access_meta).alias('access_metas')
     elif isinstance(database, SqliteDatabase):
         access_meta_agg = fn.GROUP_CONCAT(SysRoleAccessMeta.access_meta, '○').alias('access_metas')
+    elif isinstance(database, PostgresqlDatabase):
+        access_meta_agg = fn.ARRAY_AGG(SysRoleAccessMeta.access_meta).alias('access_metas')
     else:
         raise NotImplementedError('Unsupported database type')
 
@@ -486,6 +497,8 @@ def get_user_access_meta(user_name: str, exclude_disabled=True) -> Set[str]:
         access_metas = json.loads(result['access_metas']) if result['access_metas'] else []
     elif isinstance(database, SqliteDatabase):
         access_metas = result['access_metas'].split('○') if result['access_metas'] else []
+    elif isinstance(database, PostgresqlDatabase):
+        access_metas = [i for i in result['access_metas'] if i] if result['access_metas'] else []
     else:
         raise NotImplementedError('Unsupported database type')
 
@@ -512,6 +525,8 @@ def get_role_info(role_names: Optional[List[str]] = None, exclude_role_admin=Fal
         access_meta_agg = fn.JSON_ARRAYAGG(SysRoleAccessMeta.access_meta).alias('access_metas')
     elif isinstance(database, SqliteDatabase):
         access_meta_agg = fn.GROUP_CONCAT(SysRoleAccessMeta.access_meta, '○').alias('access_metas')
+    elif isinstance(database, PostgresqlDatabase):
+        access_meta_agg = fn.ARRAY_AGG(SysRoleAccessMeta.access_meta).alias('access_metas')
     else:
         raise NotImplementedError('Unsupported database type')
 
@@ -536,6 +551,8 @@ def get_role_info(role_names: Optional[List[str]] = None, exclude_role_admin=Fal
             role['access_metas'] = [i for i in json.loads(role['access_metas']) if i] if role['access_metas'] else []
         elif isinstance(database, SqliteDatabase):
             role['access_metas'] = role['access_metas'].split('○') if role['access_metas'] else []
+        elif isinstance(database, PostgresqlDatabase):
+            role['access_metas'] = [i for i in role['access_metas'] if i] if role['access_metas'] else []
         else:
             raise NotImplementedError('Unsupported database type')
         role_infos.append(RoleInfo(**role))
@@ -657,6 +674,9 @@ def get_group_info(group_names: Optional[List[str]] = None, exclude_disabled=Tru
         users_agg = fn.GROUP_CONCAT(Case(SysGroupUser.is_admin, [(Status.ENABLE, fn.CONCAT('is_admin:', SysGroupUser.user_name))], SysGroupUser.user_name), '○').alias(
             'user_name_plus'
         )
+    elif isinstance(database, PostgresqlDatabase):
+        roles_agg = fn.ARRAY_AGG(SysGroupRole.role_name).alias('group_roles')
+        users_agg = fn.ARRAY_AGG(Case(SysGroupUser.is_admin, [(Status.ENABLE, fn.CONCAT('is_admin:', SysGroupUser.user_name))], SysGroupUser.user_name)).alias('user_name_plus')
     else:
         raise NotImplementedError('Unsupported database type')
 
@@ -690,6 +710,9 @@ def get_group_info(group_names: Optional[List[str]] = None, exclude_disabled=Tru
         elif isinstance(database, SqliteDatabase):
             group['group_roles'] = group['group_roles'].split('○') if group['group_roles'] else []
             group['user_name_plus'] = group['user_name_plus'].split('○') if group['user_name_plus'] else []
+        elif isinstance(database, PostgresqlDatabase):
+            group['group_roles'] = [i for i in set(group['group_roles']) if i] if group['group_roles'] else []
+            group['user_name_plus'] = [i for i in set(group['user_name_plus']) if i] if group['user_name_plus'] else []
         else:
             raise NotImplementedError('Unsupported database type')
 
@@ -732,6 +755,9 @@ def get_user_and_role_for_group_name(group_name: str):
     elif isinstance(database, SqliteDatabase):
         users_agg = fn.GROUP_CONCAT(SysGroupUser.user_name, '○').alias('users_agg')
         roles_agg = fn.GROUP_CONCAT(SysGroupRole.role_name, '○').alias('roles_agg')
+    elif isinstance(database, PostgresqlDatabase):
+        users_agg = fn.ARRAY_AGG(SysGroupUser.user_name).alias('users_agg')
+        roles_agg = fn.ARRAY_AGG(SysGroupRole.role_name).alias('roles_agg')
     else:
         raise NotImplementedError('Unsupported database type')
     SysGroupUser_query = (
@@ -759,6 +785,9 @@ def get_user_and_role_for_group_name(group_name: str):
         elif isinstance(database, SqliteDatabase):
             users = row['users_agg'].split('○') if row['users_agg'] else []
             roles = row['roles_agg'].split('○') if row['roles_agg'] else []
+        elif isinstance(database, PostgresqlDatabase):
+            users = [i for i in row['users_agg'] if i] if row['users_agg'] else []
+            roles = [i for i in row['roles_agg'] if i] if row['roles_agg'] else []
         else:
             raise NotImplementedError('Unsupported database type')
         group_remark = row['group_remark']
