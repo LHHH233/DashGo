@@ -2,7 +2,7 @@ from config.dashgo_conf import SqlDbConf
 from playhouse.pool import PooledMySQLDatabase
 from peewee import SqliteDatabase
 from playhouse.shortcuts import ReconnectMixin
-
+from playhouse.pool import PooledPostgresqlDatabase
 
 if SqlDbConf.RDB_TYPE == 'mysql':
     # 断线重连+连接池
@@ -22,8 +22,27 @@ if SqlDbConf.RDB_TYPE == 'mysql':
                     stale_timeout=300,
                 )
             return cls._instance
+        
 elif SqlDbConf.RDB_TYPE == 'sqlite':
     sqlite_db = SqliteDatabase(SqlDbConf.SQLITE_DB_PATH, timeout=20)
+
+elif SqlDbConf.RDB_TYPE == 'postgres':
+    # 断线重连+连接池，这后面是为了适配postgres新加的。
+    class ReconnectPooledPostgresDatabase(ReconnectMixin, PooledPostgresqlDatabase):
+        _instance = None
+        @classmethod
+        def get_db_instance(cls):
+            if not cls._instance:
+                cls._instance = cls(
+                    database=SqlDbConf.DATABASE,
+                    max_connections=SqlDbConf.POOL_SIZE,
+                    user=SqlDbConf.USER,
+                    password=SqlDbConf.PASSWORD,
+                    host=SqlDbConf.HOST,
+                    port=int(SqlDbConf.PORT),
+                    stale_timeout=300,
+                )
+            return cls._instance
 else:
     raise NotImplementedError('Unsupported database type')
 
@@ -33,6 +52,8 @@ def db():
         return ReconnectPooledMySQLDatabase.get_db_instance()
     elif SqlDbConf.RDB_TYPE == 'sqlite':
         return sqlite_db
+    elif SqlDbConf.RDB_TYPE == 'postgres':
+        return ReconnectPooledPostgresDatabase.get_db_instance()
     else:
         raise NotImplementedError('Unsupported database type')
 
