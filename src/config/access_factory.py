@@ -8,8 +8,9 @@ from dash_view.application.setting_ import notify_api, listen_api
 
 ################## 【开始】此处导入您的应用 ###################
 from dash_view.application.example_app import subapp1, subapp2
+from dash_view.application.test_app import testapp1
 
-apps = [subapp2, subapp1]
+apps = [subapp1, subapp2,testapp1]
 
 ################## 【结束】此处导入您的应用 ###################
 

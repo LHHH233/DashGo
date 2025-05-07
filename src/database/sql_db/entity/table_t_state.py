@@ -1,0 +1,31 @@
+from peewee import CharField, Model, TextField
+from ..conn import db
+
+
+class BaseModel(Model):
+    class Meta:
+        database = db()
+
+class SysState(BaseModel):
+    id = CharField(primary_key=True, max_length=60, help_text='主键ID')
+    syscode= CharField(max_length=50, help_text='系统编码')
+    infotype = CharField(max_length=50, help_text='信息类型')
+    taskdate = CharField(max_length=20, help_text='任务日期')
+    lastdatetime = CharField(max_length=20, help_text='最后更新时间')
+    infotext= TextField(null=True,help_text='信息内容')
+
+    class Meta:
+        table_name = 't_state'
+
+class Syscode(BaseModel):
+    id = CharField(primary_key=True, max_length=60, help_text='主键ID')
+    syscode = CharField(max_length=50, default='', help_text='系统代码')
+    sysname = CharField(max_length=200, default='', help_text='系统名称')
+    flag = CharField(max_length=10, default='', help_text='标记')
+    launch = CharField(max_length=500, default='', help_text='启动信息')
+    days = CharField(max_length=5, default='', help_text='天数')
+    host = CharField(max_length=50, default='', help_text='主机')
+    remark = TextField(null=True, help_text='备注')
+
+    class Meta:
+        table_name = 't_syscode'
