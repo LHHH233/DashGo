@@ -38,45 +38,48 @@ def render_content(menu_access: MenuAccess, **kwargs):
             ],
             data=data,
             pagination={
-                        'total': len(data),
-                        'current': 1,
-                        'pageSize': 45,
-                        'showSizeChanger': True,
-                        'pageSizeOptions': [45, 90, 180],
-                        'position': 'bottomCenter',
-                        'showQuickJumper': True,
-                    },
+                'total': len(data),
+                'current': 1,
+                'pageSize': 45,
+                'showSizeChanger': True,
+                'pageSizeOptions': [45, 90, 180],
+                'position': 'bottomCenter',
+                'showQuickJumper': True,
+            },
             bordered=True,
-            rowHoverable=True,  # 鼠标悬停高亮
-           
+            rowHoverable=True,
             enableCellClickListenColumns=['syscode', 'sysname', 'infotype', 'taskdate', 'lastdatetime', 'infotext']
         ),
         fac.AntdDrawer(
-            [
-                fac.AntdTable(
-                    id='res-table',
-                    columns=[
-                        {'title': '信息分类', 'dataIndex': 'infotype', "width": "10%"},
-                        {'title': "时间", 'dataIndex': "infotime", "width": "15%"},
-                        {'title': '消息内容', 'dataIndex': 'infotext', "width": "20%"},
-                    ],
-                    data=[],  # 初始化空数据
-                    pagination={
-                        'total': 0,
-                        'current': 1,
-                        'pageSize': 45,
-                        'showSizeChanger': True,
-                        'pageSizeOptions': [45, 90, 180],
-                        'position': 'bottomCenter',
-                        'showQuickJumper': True,
-                    }
-                )
-            ],
             id='drawer_basic_demo',
             title='消息日志',
             width="60vw",
+            children=[
+                fac.AntdSpin(
+                    id='res-table-loading',
+                    children=fac.AntdTable(
+                        id='res-table',
+                        columns=[
+                            {'title': '信息分类', 'dataIndex': 'infotype', "width": "10%"},
+                            {'title': "时间", 'dataIndex': "infotime", "width": "15%"},
+                            {'title': '消息内容', 'dataIndex': 'infotext', "width": "20%"},
+                        ],
+                        data=[],
+                        pagination={
+                            'total': 0,
+                            'current': 1,
+                            'pageSize': 45,
+                            'showSizeChanger': True,
+                            'pageSizeOptions': [45, 90, 180],
+                            'position': 'bottomCenter',
+                            'showQuickJumper': True,
+                        }
+                    )
+                )
+            ]
         ),
-        dcc.Store(id="syscode-store", data="") # 用于存储当前 syscode（状态保存）
+        dcc.Store(id="syscode-store", data=""),
+        dcc.Store(id="loading-text-store", data="")  # 新增：存储加载提示文本
     ]
 
 from dash import ctx
@@ -134,3 +137,16 @@ def update_table_data(pagination, syscode):
         'position': 'bottomCenter',
         'showQuickJumper': True,
     }
+
+# 加载状态控制回调
+@app.callback(
+    Output('res-table-loading', 'spinning'),
+    Output('res-table-loading', 'tip'),
+    Input('res-table', 'data'),
+    State('loading-text-store', 'data'),
+    prevent_initial_call=True
+)
+def update_loading_status(table_data, loading_text):
+    if table_data is None or len(table_data) == 0:
+        return True, loading_text or "正在加载数据..."
+    return False, None
