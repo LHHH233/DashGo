@@ -29,3 +29,16 @@ class Syscode(BaseModel):
 
     class Meta:
         table_name = 't_syscode'
+    
+
+class TInfo(BaseModel):
+    id = CharField(primary_key=True, max_length=60, help_text='主键ID')
+    syscode = CharField(max_length=50, default='', help_text='系统编码')
+    infotime = CharField(max_length=50, default='', help_text='信息时间')
+    infotype = CharField(max_length=20, default='', help_text='信息类型')
+    infotext = TextField(default='', help_text='信息内容')
+    taskdate = CharField(max_length=50, default='', help_text='任务日期')
+    flag = CharField(max_length=50, default='', help_text='任务标志')
+
+    class Meta:
+        table_name = 't_info'
