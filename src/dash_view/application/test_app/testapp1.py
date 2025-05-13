@@ -31,6 +31,7 @@ def render_content(menu_access: MenuAccess, **kwargs):
             columns=[
                 {'title': '系统编码', 'dataIndex': 'syscode', 'width': '10%'},
                 {'title': '系统名称', 'dataIndex': 'sysname', 'width': '20%'},
+                {'title': '主机', 'dataIndex': 'host', 'width': '10%'},
                 {'title': '信息类型', 'dataIndex': 'infotype', 'width': '10%'},
                 {'title': '任务日期', 'dataIndex': 'taskdate', 'width': '20%'},
                 {'title': '最后响应时间', 'dataIndex': 'lastdatetime', 'width': '20%'},

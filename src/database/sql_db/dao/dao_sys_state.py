@@ -20,6 +20,7 @@ def get_sys_state_data() -> List[Dict]:
         .select(
             Syscode.syscode,
             Syscode.sysname,
+            Syscode.host,
             SysState.infotype,
             SysState.taskdate,
             SysState.lastdatetime.alias("lastdatetime"),
@@ -36,6 +37,7 @@ def get_sys_state_data() -> List[Dict]:
         result.append({
             'syscode': row.syscode,
             'sysname': row.sysname,
+            'host': row.host,
             'infotype': row.sysstate.infotype if row.sysstate else None,
             'taskdate': row.sysstate.taskdate if row.sysstate else None,
             'lastdatetime': row.sysstate.lastdatetime if row.sysstate else None,
