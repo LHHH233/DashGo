@@ -9,16 +9,14 @@ from server import app
 from dash import dcc
 
 # 二级菜单标题、图标、排序
-title = '任务监控页面'
+title = '任务监控'
 icon = 'icon-appstore'  # 有些版本可以用antd图标
 order = 2
 logger = Log.get_logger(__name__)
 
 # 权限注册，固定写 access_metas
 access_metas = (
-    '测试应用-基础权限',
-    '测试应用-功能1',
-    '测试应用-功能2',
+    '任务监控与管理-基础权限'
 )
 
 # 页面渲染，固定写 render_content
