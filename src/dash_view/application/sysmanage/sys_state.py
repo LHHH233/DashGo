@@ -1,15 +1,15 @@
 from common.utilities.util_menu_access import MenuAccess
 import feffery_antd_components as fac
 from common.utilities.util_logger import Log
-from database.sql_db.dao import dao_sys_state
+from database.sql_db.dao import dao_sys
 from server import app
 from dash import dcc
 import dash_callback.application.sysmanage.sys_state_c  
 
 # 二级菜单标题、图标、排序
 title = '任务监控'
-icon = 'icon-appstore'  # 有些版本可以用antd图标
-order = 2
+icon = None  # 有些版本可以用antd图标
+order = 1
 logger = Log.get_logger(__name__)
 
 # 权限注册，固定写 access_metas
@@ -19,7 +19,7 @@ access_metas = (
 
 # 页面渲染，固定写 render_content
 def render_content(menu_access: MenuAccess, **kwargs):
-    data = dao_sys_state.get_sys_state_data()
+    data = dao_sys.get_sys_state_data()
 
     return [
         fac.AntdTable(

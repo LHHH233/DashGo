@@ -1,16 +1,8 @@
-from database.sql_db.conn import db
+
 from typing import Dict, List, Set, Union, Optional, Iterator
-from itertools import chain, repeat
-from dataclasses import dataclass
-from datetime import datetime
-from common.utilities import util_menu_access
-import json
-import hashlib
 from peewee import DoesNotExist, fn, MySQLDatabase, SqliteDatabase, IntegrityError, JOIN, Case
-from peewee import PostgresqlDatabase
 from common.utilities.util_logger import Log
-from common.utilities.util_menu_access import get_menu_access
-from ..entity.table_t_state import SysState,Syscode,TInfo
+from ..entity.table_sys import SysState,Syscode,TInfo
 
 logger = Log.get_logger(__name__)
 
@@ -71,3 +63,15 @@ def get_sys_info_data(syscode: str, pageno: int = 0, rows: int = 100) -> tuple:
     return total_count, info_list
 
 
+def get_function_list(syscode="", sysname="") -> List[Dict]:
+    query = Syscode.select()
+
+    if syscode:
+        query = query.where(Syscode.syscode == syscode.strip())
+
+    if sysname:
+        query = query.where(Syscode.sysname.contains(sysname.strip()))
+
+    query = query.order_by(Syscode.flag, Syscode.syscode)
+
+    return list(query.dicts())

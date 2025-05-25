@@ -8,9 +8,9 @@ from dash_view.application.setting_ import notify_api, listen_api
 
 ################## 【开始】此处导入您的应用 ###################
 from dash_view.application.example_app import subapp1, subapp2
-from dash_view.application.sysmanage import sys_state
+from dash_view.application.sysmanage import sys_state, sys_mag
 
-apps = [subapp1, subapp2,sys_state]
+apps = [subapp1, subapp2,sys_state, sys_mag]
 
 ################## 【结束】此处导入您的应用 ###################
 

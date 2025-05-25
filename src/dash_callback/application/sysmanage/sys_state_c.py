@@ -4,7 +4,7 @@ import feffery_antd_components as fac
 import feffery_utils_components as fuc
 from uuid import uuid4
 from dash import ctx
-from database.sql_db.dao import dao_sys_state
+from database.sql_db.dao import dao_sys
 
 
 
@@ -49,7 +49,7 @@ def update_table_data(pagination, syscode):
     page_size = pagination.get("pageSize", 45)
     pageno = current - 1
 
-    total, info_list = dao_sys_state.get_sys_info_data(syscode, pageno=pageno, rows=page_size)
+    total, info_list = dao_sys.get_sys_info_data(syscode, pageno=pageno, rows=page_size)
     print(f"当前页码: {current}, 每页大小: {page_size}, 总记录数: {total}")
 
     return info_list, {
