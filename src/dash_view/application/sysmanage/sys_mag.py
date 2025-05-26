@@ -22,16 +22,26 @@ def render_content(menu_access, **kwargs):
     return html.Div(
         [
             # 搜索栏
-            fac.AntdSpace(
-                [
-                    fac.AntdInput(id='syscode-input', placeholder='系统编码', allowClear=True, style={'width': 200}),
-                    fac.AntdInput(id='sysname-input', placeholder='模块名称', allowClear=True, style={'width': 200}),
-                    fac.AntdButton('搜索', id='search-button', type='primary'),
-                    fac.AntdButton('新增模块', id='add-module-button', type='dashed')
-                ],
-                style={'marginBottom': '16px'}
+           fac.AntdRow(
+              [
+                fac.AntdCol(
+                    fac.AntdSpace(
+                        [
+                            fac.AntdInput(id='syscode-input', placeholder='系统编码', allowClear=True, style={'width': 200}),
+                            fac.AntdInput(id='sysname-input', placeholder='模块名称', allowClear=True, style={'width': 200}),
+                            fac.AntdButton('搜索', id='search-button', type='primary')
+                        ]
+                    ),
+                    span=18
+                ),
+                fac.AntdCol(
+                    fac.AntdButton('新增模块', id='add-module-button', type='dashed',variant='solid',color='primary'),
+                    span=6,
+                    style={'textAlign': 'right'}
+                )
+            ],
+            style={'marginBottom': '16px'}
             ),
-
             # 表格
             fac.AntdTable(
                 id='syscode-table',
@@ -67,7 +77,7 @@ def render_content(menu_access, **kwargs):
     prevent_initial_call=True
 )
 def update_table(n, syscode, sysname):
-    data = dao_t_syscode.get_function_list(
+    data = dao_sys.get_function_list(
         syscode=syscode or '',
         sysname=sysname or ''
     )

@@ -42,3 +42,24 @@ class TInfo(BaseModel):
 
     class Meta:
         table_name = 't_info'
+
+"""
+CREATE TABLE `T_Para` (
+  `ID` varchar(60) NOT NULL DEFAULT '',
+  `Host` varchar(50) DEFAULT '' COMMENT '主机ip地址',
+  `SysPara` varchar(500) DEFAULT '' COMMENT '参数名',
+  `ParaValue` varchar(500) DEFAULT '' COMMENT '参数值',
+  `Remark` text COMMENT '备注',
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+"""
+
+class Tpara(BaseModel):
+    id = CharField(primary_key=True, max_length=60, help_text='主键ID')
+    host = CharField(max_length=50, default='', help_text='主机ip地址')
+    syspara = CharField(max_length=500, default='', help_text='参数名')
+    paravalue = CharField(max_length=500, default='', help_text='参数值')
+    remark = TextField(null=True, help_text='备注')
+
+    class Meta:
+        table_name = 't_para'
