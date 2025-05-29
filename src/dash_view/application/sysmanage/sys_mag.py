@@ -4,6 +4,8 @@ from dash import html, Input, Output, State
 import feffery_antd_components as fac
 from database.sql_db.dao import dao_sys
 from server import app
+import dash
+from dash import ctx
 title='系统管理'
 icon= None
 order=2
@@ -64,11 +66,67 @@ def render_content(menu_access, **kwargs):
                     'showQuickJumper': True,
                 },
                 bordered=True,
+            ),
+            
+            # 新增模块表单
+            fac.AntdModal(
+                id='add-module-modal',
+                title='新增模块',
+                visible=False,
+                children=[
+                    fac.AntdForm(
+                        [
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-syscode-input', placeholder='C001', allowClear=True),
+                                label='系统编码'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-sysname-input', placeholder='WRF模型运算', allowClear=True),
+                                label='模块名称'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-launch-input', placeholder='wrf_run.py', allowClear=True),
+                                label='运行程序'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-host-input', placeholder='**.**.**.**', allowClear=True),
+                                label='主机ip地址'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-remark-input', placeholder='备注', allowClear=True),
+                                label='备注'
+                            )
+                        ],
+                        layout='vertical',
+                        id='add-module-form'
+                    ),
+                    fac.AntdSpace(
+                        [
+                            # 提交按钮
+                            fac.AntdButton('提交', id='submit-add-module-button', type='primary'),
+                            # 两个按钮间隔开
+                            fac.AntdButton(
+                                '重置',
+                                id='reset-add-module-button',
+                                type='default',
+                                
+                            ),
+                            fac.AntdButton('取消', id='cancel-add-module-button')
+                        ],
+                        direction='horizontal',
+                        style={'marginTop': '16px', 'justifyContent': 'flex-end'}
+                    )
+                    
+                ]
             )
+
+
+        
         ]
     )
 
 
+# 搜索回调
 @app.callback(
     Output('syscode-table', 'data'),
     Input('search-button', 'nClicks'),
@@ -82,3 +140,62 @@ def update_table(n, syscode, sysname):
         sysname=sysname or ''
     )
     return data
+
+
+# 点击新增模块按钮显示模态框，点击取消按钮隐藏模态框
+
+
+@app.callback(
+    Output('add-module-modal', 'visible'),
+    Input('add-module-button', 'nClicks'),
+    Input('cancel-add-module-button', 'nClicks'),
+    prevent_initial_call=True
+)
+def toggle_modal(n_add, n_cancel):
+    triggered_id = ctx.triggered_id
+    if triggered_id == 'add-module-button':
+        return True
+    elif triggered_id == 'cancel-add-module-button':
+        return False
+    return dash.no_update
+
+# 重置回调
+@app.callback(
+    Output('new-syscode-input', 'value'),
+    Output('new-sysname-input', 'value'),
+    Output('new-launch-input', 'value'),
+    Output('new-host-input', 'value'),
+    Output('new-remark-input', 'value'),
+    Input('reset-add-module-button', 'nClicks'),
+    prevent_initial_call=True
+)
+def reset_add_module_form(n):
+    return '', '', '', '', ''
+
+
+# 提交新增模块回调
+# @app.callback(
+#     Output('add-module-modal', 'visible'),
+#     Input('submit-add-module-button', 'nClicks'),
+#     State('new-syscode-input', 'value'),
+#     State('new-sysname-input', 'value'),
+#     State('new-launch-input', 'value'),
+#     State('new-host-input', 'value'),
+#     State('new-remark-input', 'value'),
+#     prevent_initial_call=True
+# )
+# def submit_add_module(n, syscode, sysname, launch, host, remark):
+#     if not all([syscode, sysname, launch, host]):
+#         return dash.no_update
+#     # 调用DAO层方法插入数据
+#     dao_sys.insert_function(
+#         syscode=syscode.strip(),
+#         sysname=sysname.strip(),
+#         launch=launch.strip(),
+#         host=host.strip(),
+#         remark=remark.strip()
+#     )
+#     # 提交成功后隐藏模态框
+#     # 并刷新表格数据
+#     new_data = dao_sys.get_function_list()
+#     return False, new_data
