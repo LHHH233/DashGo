@@ -125,39 +125,58 @@ def render_content(menu_access, **kwargs):
         ]
     )
 
-
-# 搜索回调
 @app.callback(
+    Output('add-module-modal', 'visible'),
     Output('syscode-table', 'data'),
+    Input('add-module-button', 'nClicks'),
+    Input('cancel-add-module-button', 'nClicks'),
+    Input('submit-add-module-button', 'nClicks'),
     Input('search-button', 'nClicks'),
+    State('new-syscode-input', 'value'),
+    State('new-sysname-input', 'value'),
+    State('new-launch-input', 'value'),
+    State('new-host-input', 'value'),
+    State('new-remark-input', 'value'),
     State('syscode-input', 'value'),
     State('sysname-input', 'value'),
     prevent_initial_call=True
 )
-def update_table(n, syscode, sysname):
-    data = dao_sys.get_function_list(
-        syscode=syscode or '',
-        sysname=sysname or ''
-    )
-    return data
-
-
-# 点击新增模块按钮显示模态框，点击取消按钮隐藏模态框
-
-
-@app.callback(
-    Output('add-module-modal', 'visible'),
-    Input('add-module-button', 'nClicks'),
-    Input('cancel-add-module-button', 'nClicks'),
-    prevent_initial_call=True
-)
-def toggle_modal(n_add, n_cancel):
+def handle_modal_and_table(
+    n_add, n_cancel, n_submit, n_search,
+    new_syscode, new_sysname, new_launch, new_host, new_remark,
+    search_syscode, search_sysname
+):
     triggered_id = ctx.triggered_id
+
     if triggered_id == 'add-module-button':
-        return True
+        return True, dash.no_update
+
     elif triggered_id == 'cancel-add-module-button':
-        return False
-    return dash.no_update
+        return False, dash.no_update
+
+    elif triggered_id == 'submit-add-module-button':
+        if not all([new_syscode, new_sysname, new_launch, new_host]):
+            return dash.no_update, dash.no_update
+        dao_sys.insert_syscode(
+            syscode=new_syscode.strip(),
+            sysname=new_sysname.strip(),
+            launch=new_launch.strip(),
+            host=new_host.strip(),
+            remark=(new_remark or '').strip()
+        )
+        return False, dao_sys.get_function_list()
+
+    elif triggered_id == 'search-button':
+        data = dao_sys.get_function_list(
+            syscode=search_syscode or '',
+            sysname=search_sysname or ''
+        )
+        return dash.no_update, data
+
+    return dash.no_update, dash.no_update
+
+
+
 
 # 重置回调
 @app.callback(
@@ -173,29 +192,3 @@ def reset_add_module_form(n):
     return '', '', '', '', ''
 
 
-# 提交新增模块回调
-# @app.callback(
-#     Output('add-module-modal', 'visible'),
-#     Input('submit-add-module-button', 'nClicks'),
-#     State('new-syscode-input', 'value'),
-#     State('new-sysname-input', 'value'),
-#     State('new-launch-input', 'value'),
-#     State('new-host-input', 'value'),
-#     State('new-remark-input', 'value'),
-#     prevent_initial_call=True
-# )
-# def submit_add_module(n, syscode, sysname, launch, host, remark):
-#     if not all([syscode, sysname, launch, host]):
-#         return dash.no_update
-#     # 调用DAO层方法插入数据
-#     dao_sys.insert_function(
-#         syscode=syscode.strip(),
-#         sysname=sysname.strip(),
-#         launch=launch.strip(),
-#         host=host.strip(),
-#         remark=remark.strip()
-#     )
-#     # 提交成功后隐藏模态框
-#     # 并刷新表格数据
-#     new_data = dao_sys.get_function_list()
-#     return False, new_data

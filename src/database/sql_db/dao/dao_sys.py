@@ -2,7 +2,8 @@
 from typing import Dict, List, Set, Union, Optional, Iterator
 from peewee import DoesNotExist, fn, MySQLDatabase, SqliteDatabase, IntegrityError, JOIN, Case
 from common.utilities.util_logger import Log
-from ..entity.table_sys import SysState,Syscode,TInfo
+from ..entity.table_sys import SysState,Syscode,TInfo,Tpara
+from ..generator import getDateTimeGUID
 
 logger = Log.get_logger(__name__)
 
@@ -64,6 +65,7 @@ def get_sys_info_data(syscode: str, pageno: int = 0, rows: int = 100) -> tuple:
 
 
 def get_function_list(syscode="", sysname="") -> List[Dict]:
+
     query = Syscode.select()
 
     if syscode:
@@ -75,3 +77,18 @@ def get_function_list(syscode="", sysname="") -> List[Dict]:
     query = query.order_by(Syscode.flag, Syscode.syscode)
 
     return list(query.dicts())
+
+
+def insert_syscode(syscode: str, sysname: str, host: str, launch:str,remark:str) -> bool:
+    try:
+        # 检查是否已存在相同的 syscode
+        if Syscode.select().where(Syscode.syscode == syscode).exists():
+            logger.warning(f"Syscode {syscode} already exists.")
+            return False
+        Syscode.create(id=getDateTimeGUID(),syscode=syscode, sysname=sysname, host=host, launch=launch, remark=remark,flag="99")
+        return True
+    except IntegrityError as e:
+        logger.error(f"Insert syscode failed: {e}")
+        return False
+
+
