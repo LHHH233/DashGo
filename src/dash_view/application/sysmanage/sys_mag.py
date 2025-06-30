@@ -45,7 +45,7 @@ def render_content(menu_access, **kwargs):
             style={'marginBottom': '16px'}
             ),
             # 表格
-            fac.AntdTable(
+           fac.AntdTable(
                 id='syscode-table',
                 columns=[
                     {'title': '系统编码', 'dataIndex': 'syscode'},
@@ -118,16 +118,18 @@ def render_content(menu_access, **kwargs):
                     )
                     
                 ]
-            )
+            ),
 
+            # 新增提示
+            html.Div(id='message-basic-demo', style={'marginTop': '16px', 'color': 'red'}),
 
-        
         ]
     )
 
 @app.callback(
     Output('add-module-modal', 'visible'),
     Output('syscode-table', 'data'),
+    Output('message-basic-demo', 'children'),
     Input('add-module-button', 'nClicks'),
     Input('cancel-add-module-button', 'nClicks'),
     Input('submit-add-module-button', 'nClicks'),
@@ -149,31 +151,48 @@ def handle_modal_and_table(
     triggered_id = ctx.triggered_id
 
     if triggered_id == 'add-module-button':
-        return True, dash.no_update
+        return True, dash.no_update, dash.no_update
 
     elif triggered_id == 'cancel-add-module-button':
-        return False, dash.no_update
+        return False, dash.no_update, dash.no_update
 
     elif triggered_id == 'submit-add-module-button':
         if not all([new_syscode, new_sysname, new_launch, new_host]):
-            return dash.no_update, dash.no_update
-        dao_sys.insert_syscode(
+            return dash.no_update, dash.no_update,fac.AntdMessage(
+                content='请填写所有必填项！',
+                type='error',
+                duration=2
+            )
+        success=dao_sys.insert_syscode(
             syscode=new_syscode.strip(),
             sysname=new_sysname.strip(),
             launch=new_launch.strip(),
             host=new_host.strip(),
             remark=(new_remark or '').strip()
         )
-        return False, dao_sys.get_function_list()
+        if success:
+            
+            # 重新加载表格数据
+            return False, dao_sys.get_function_list(), fac.AntdMessage(
+                content='新增模块成功！',
+                type='success',
+                duration=2
+            )
+        else:
+            return dash.no_update, dash.no_update, fac.AntdMessage(
+                content='系统编码已存在，请更换！',
+                type='error',
+                duration=2
+            )
 
     elif triggered_id == 'search-button':
         data = dao_sys.get_function_list(
             syscode=search_syscode or '',
             sysname=search_sysname or ''
         )
-        return dash.no_update, data
+        return dash.no_update, data, dash.no_update
 
-    return dash.no_update, dash.no_update
+    return dash.no_update, dash.no_update, dash.no_update
 
 
 

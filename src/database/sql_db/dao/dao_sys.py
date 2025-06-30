@@ -81,9 +81,9 @@ def get_function_list(syscode="", sysname="") -> List[Dict]:
 
 def insert_syscode(syscode: str, sysname: str, host: str, launch:str,remark:str) -> bool:
     try:
-        # 检查是否已存在相同的 syscode
+        # 检查是否已存在相同的 syscode，存在则不插入，并告警
         if Syscode.select().where(Syscode.syscode == syscode).exists():
-            logger.warning(f"Syscode {syscode} already exists.")
+            logger.error(f"Syscode {syscode} already exists, skipping insert.")
             return False
         Syscode.create(id=getDateTimeGUID(),syscode=syscode, sysname=sysname, host=host, launch=launch, remark=remark,flag="99")
         return True
