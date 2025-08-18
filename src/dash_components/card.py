@@ -20,8 +20,6 @@ class Card(fac.AntdCard):
                 ]
             )
         else:
-            kwargs['headStyle'] = {
-                **(kwargs['headStyle'] if kwargs.get('headStyle', None) is not None else {}),
-                **{'display': 'none'},
-            }
+            # FAC>=0.4.0 不再支持 headStyle；且当未提供 title 时不会渲染头部，无需显式隐藏
+            pass
         super().__init__(*args, **kwargs)

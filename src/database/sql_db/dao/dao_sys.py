@@ -27,14 +27,15 @@ def get_sys_state_data() -> List[Dict]:
     # 转换为字典列表
     result = []
     for row in query:
+        # 直接使用选择列绑定到主模型实例上的属性，避免访问 row.sysstate
         result.append({
             'syscode': row.syscode,
             'sysname': row.sysname,
             'host': row.host,
-            'infotype': row.sysstate.infotype if row.sysstate else None,
-            'taskdate': row.sysstate.taskdate if row.sysstate else None,
-            'lastdatetime': row.sysstate.lastdatetime if row.sysstate else None,
-            'infotext': row.sysstate.infotext if row.sysstate else None,
+            'infotype': getattr(row, 'infotype', None),
+            'taskdate': getattr(row, 'taskdate', None),
+            'lastdatetime': getattr(row, 'lastdatetime', None),
+            'infotext': getattr(row, 'infotext', None),
         })
     return result
 
@@ -89,6 +90,100 @@ def insert_syscode(syscode: str, sysname: str, host: str, launch:str,remark:str)
         return True
     except IntegrityError as e:
         logger.error(f"Insert syscode failed: {e}")
+        return False
+
+
+def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: str) -> bool:
+    """更新系统模块信息"""
+    try:
+        query = Syscode.update(
+            sysname=sysname,
+            host=host,
+            launch=launch,
+            remark=remark
+        ).where(Syscode.syscode == syscode)
+        
+        affected_rows = query.execute()
+        return affected_rows > 0
+    except Exception as e:
+        logger.error(f"Update syscode failed: {e}")
+        return False
+
+
+def delete_syscode(syscode: str) -> bool:
+    """删除系统模块"""
+    try:
+        query = Syscode.delete().where(Syscode.syscode == syscode)
+        affected_rows = query.execute()
+        return affected_rows > 0
+    except Exception as e:
+        logger.error(f"Delete syscode failed: {e}")
+        return False
+
+
+def get_syscode_by_code(syscode: str) -> Optional[Dict]:
+    """根据系统编码获取模块信息"""
+    try:
+        syscode_obj = Syscode.select().where(Syscode.syscode == syscode).first()
+        if syscode_obj:
+            return {
+                'id': syscode_obj.id,
+                'syscode': syscode_obj.syscode,
+                'sysname': syscode_obj.sysname,
+                'host': syscode_obj.host,
+                'launch': syscode_obj.launch,
+                'remark': syscode_obj.remark,
+                'flag': syscode_obj.flag
+            }
+        return None
+    except Exception as e:
+        logger.error(f"Get syscode failed: {e}")
+        return None
+
+
+def update_task_info(syscode: str, infotype: str, taskdate: str, infotext: str) -> bool:
+    """更新任务信息"""
+    try:
+        query = SysState.update(
+            infotype=infotype,
+            taskdate=taskdate,
+            infotext=infotext
+        ).where(SysState.syscode == syscode)
+        
+        affected_rows = query.execute()
+        return affected_rows > 0
+    except Exception as e:
+        logger.error(f"Update task info failed: {e}")
+        return False
+
+
+def get_task_info_by_syscode(syscode: str) -> Optional[Dict]:
+    """根据系统编码获取任务信息"""
+    try:
+        task_obj = SysState.select().where(SysState.syscode == syscode).first()
+        if task_obj:
+            return {
+                'id': task_obj.id,
+                'syscode': task_obj.syscode,
+                'infotype': task_obj.infotype,
+                'taskdate': task_obj.taskdate,
+                'lastdatetime': task_obj.lastdatetime,
+                'infotext': task_obj.infotext
+            }
+        return None
+    except Exception as e:
+        logger.error(f"Get task info failed: {e}")
+        return None
+
+
+def delete_task_info(syscode: str) -> bool:
+    """删除任务信息"""
+    try:
+        query = SysState.delete().where(SysState.syscode == syscode)
+        affected_rows = query.execute()
+        return affected_rows > 0
+    except Exception as e:
+        logger.error(f"Delete task info failed: {e}")
         return False
 
 

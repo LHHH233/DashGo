@@ -6,6 +6,8 @@ from database.sql_db.dao import dao_sys
 from server import app
 import dash
 from dash import ctx
+from dash_components import Card, Table
+from i18n import t__default
 title='系统管理'
 icon= None
 order=2
@@ -44,8 +46,10 @@ def render_content(menu_access, **kwargs):
             ],
             style={'marginBottom': '16px'}
             ),
+             
             # 表格
-           fac.AntdTable(
+            Card(
+                Table(
                 id='syscode-table',
                 columns=[
                     {'title': '系统编码', 'dataIndex': 'syscode'},
@@ -53,19 +57,32 @@ def render_content(menu_access, **kwargs):
                     {'title': '运行程序', 'dataIndex': 'launch'},
                     {'title': '主机ip地址', 'dataIndex': 'host'},
                     {'title': '模块状态', 'dataIndex': 'flag'},
-                    {'title': '备注', 'dataIndex': 'remark'}
-                ],
-                data=initial_data,  # 初始化加载
-                pagination={
-                    'total': 0,
-                    'current': 1,
-                    'pageSize': 45,
-                    'showSizeChanger': True,
-                    'pageSizeOptions': [45, 90, 180],
-                    'position': 'bottomCenter',
-                    'showQuickJumper': True,
-                },
-                bordered=True,
+                        {'title': '备注', 'dataIndex': 'remark'},
+                        {'title': t__default('操作'), 'dataIndex': 'operation', 'renderOptions': {'renderType': 'button'}},
+                    ],
+                    data=[
+                        {
+                            'key': i['syscode'],
+                            **i,
+                            'operation': [
+                                {
+                                    'content': t__default('编辑'),
+                                    'type': 'primary',
+                                    'custom': 'update:' + i['syscode'],
+                                },
+                                {
+                                    'content': t__default('删除'),
+                                    'type': 'primary',
+                                    'custom': 'delete:' + i['syscode'],
+                                    'danger': True,
+                                },
+                            ],
+                        }
+                        for i in initial_data
+                    ],
+                    pageSize=10,
+                ),
+                style={'width': '100%'},
             ),
             
             # 新增模块表单
@@ -120,94 +137,316 @@ def render_content(menu_access, **kwargs):
                 ]
             ),
 
-            # 新增提示
-            html.Div(id='message-basic-demo', style={'marginTop': '16px', 'color': 'red'}),
+            # 编辑模块表单
+            fac.AntdModal(
+                id='sys-mgmt-update-modal',
+                title='编辑模块',
+                visible=False,
+                children=[
+                    fac.AntdForm(
+                        [
+                            fac.AntdFormItem(
+                                fac.AntdText(id='sys-mgmt-update-syscode'),
+                                label='系统编码'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='sys-mgmt-update-sysname', placeholder='WRF模型运算', allowClear=True),
+                                label='模块名称',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='sys-mgmt-update-launch', placeholder='wrf_run.py', allowClear=True),
+                                label='运行程序',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='sys-mgmt-update-host', placeholder='**.**.**.**', allowClear=True),
+                                label='主机ip地址',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='sys-mgmt-update-remark', placeholder='备注', allowClear=True),
+                                label='备注'
+                            )
+                        ],
+                        layout='vertical',
+                        id='edit-module-form'
+                    )
+                ],
+                okText='确定',
+                cancelText='取消',
+                renderFooter=True
+            ),
+
+            # 删除确认对话框
+            fac.AntdModal(
+                id='sys-mgmt-delete-affirm-modal',
+                title='确认删除',
+                visible=False,
+                children=[
+                    fac.AntdText('您确定要删除模块 '),
+                    fac.AntdText(id='sys-mgmt-delete-syscode', type='danger', underline=True),
+                    fac.AntdText(' 吗？')
+                ],
+                okText='确定',
+                cancelText='取消',
+                okButtonProps={'danger': True},
+                renderFooter=True
+            ),
+
+                        # 新增模块按钮回调
+            fac.AntdButton(
+                id='add-module-button',
+                children='新增模块',
+                type='primary',
+                icon=fac.AntdIcon(icon='antd-plus'),
+                style={'marginBottom': '10px'},
+            ),
 
         ]
     )
 
+# 处理编辑和删除按钮点击
 @app.callback(
-    Output('add-module-modal', 'visible'),
-    Output('syscode-table', 'data'),
-    Output('message-basic-demo', 'children'),
-    Input('add-module-button', 'nClicks'),
-    Input('cancel-add-module-button', 'nClicks'),
-    Input('submit-add-module-button', 'nClicks'),
-    Input('search-button', 'nClicks'),
+    [
+        # 删除模块弹窗
+        Output('sys-mgmt-delete-affirm-modal', 'visible'),
+        Output('sys-mgmt-delete-syscode', 'children'),
+        # 更新模块弹窗
+        Output('sys-mgmt-update-modal', 'visible'),
+        Output('sys-mgmt-update-syscode', 'children'),
+        Output('sys-mgmt-update-sysname', 'value'),
+        Output('sys-mgmt-update-launch', 'value'),
+        Output('sys-mgmt-update-host', 'value'),
+        Output('sys-mgmt-update-remark', 'value'),
+    ],
+    Input('syscode-table', 'nClicksButton'),
+    State('syscode-table', 'clickedCustom'),
+    prevent_initial_call=True,
+)
+def update_delete_sys(nClicksButton, clickedCustom: str):
+    """触发更新和删除弹窗显示"""
+    syscode = clickedCustom.split(':')[1]
+    if clickedCustom.startswith('delete:'):
+        return [
+            True,
+            syscode,
+        ] + [dash.no_update] * 6
+    elif clickedCustom.startswith('update:'):
+        module_info = dao_sys.get_syscode_by_code(syscode)
+        if module_info:
+            return [dash.no_update] * 2 + [
+                True,
+                module_info['syscode'],
+                module_info['sysname'],
+                module_info['launch'],
+                module_info['host'],
+                module_info.get('remark', ''),
+            ]
+    return [dash.no_update] * 8
+
+
+# 更新模块
+@app.callback(
+    Output('syscode-table', 'data', allow_duplicate=True),
+    Input('sys-mgmt-update-modal', 'okCounts'),
+    [
+        State('sys-mgmt-update-syscode', 'children'),
+        State('sys-mgmt-update-sysname', 'value'),
+        State('sys-mgmt-update-launch', 'value'),
+        State('sys-mgmt-update-host', 'value'),
+        State('sys-mgmt-update-remark', 'value'),
+    ],
+    prevent_initial_call=True,
+)
+def update_sys(okCounts, syscode, sysname, launch, host, remark):
+    if not syscode or not sysname or not launch or not host:
+        from dash_components import MessageManager
+        MessageManager.warning(content='请填写所有必填项！')
+        return dash.no_update
+    
+    success = dao_sys.update_syscode(
+        syscode=syscode,
+        sysname=sysname.strip(),
+        launch=launch.strip(),
+        host=host.strip(),
+        remark=(remark or '').strip()
+    )
+    
+    if success:
+        from dash_components import MessageManager
+        MessageManager.success(content='模块更新成功！')
+        initial_data = dao_sys.get_function_list()
+        return [
+            {
+                'key': i['syscode'],
+                **i,
+                'operation': [
+                    {
+                        'content': t__default('编辑'),
+                        'type': 'primary',
+                        'custom': 'update:' + i['syscode'],
+                    },
+                    {
+                        'content': t__default('删除'),
+                        'type': 'primary',
+                        'custom': 'delete:' + i['syscode'],
+                        'danger': True,
+                    },
+                ],
+            }
+            for i in initial_data
+        ]
+    else:
+        from dash_components import MessageManager
+        MessageManager.warning(content='模块更新失败！')
+        return dash.no_update
+
+
+# 删除模块
+@app.callback(
+    Output('syscode-table', 'data', allow_duplicate=True),
+    Input('sys-mgmt-delete-affirm-modal', 'okCounts'),
+    State('sys-mgmt-delete-syscode', 'children'),
+    prevent_initial_call=True,
+)
+def delete_sys(okCounts, syscode):
+    """删除模块"""
+    success = dao_sys.delete_syscode(syscode)
+    if success:
+        from dash_components import MessageManager
+        MessageManager.success(content='模块删除成功！')
+        initial_data = dao_sys.get_function_list()
+        return [
+            {
+                'key': i['syscode'],
+                **i,
+                'operation': [
+                    {
+                        'content': t__default('编辑'),
+                        'type': 'primary',
+                        'custom': 'update:' + i['syscode'],
+                    },
+                    {
+                        'content': t__default('删除'),
+                        'type': 'primary',
+                        'custom': 'delete:' + i['syscode'],
+                        'danger': True,
+                    },
+                ],
+            }
+            for i in initial_data
+        ]
+    else:
+        from dash_components import MessageManager
+        MessageManager.warning(content='模块删除失败！')
+        return dash.no_update
+
+
+# 新增模块
+@app.callback(
+    Output('syscode-table', 'data', allow_duplicate=True),
+    Input('add-module-modal', 'okCounts'),
+    [
     State('new-syscode-input', 'value'),
     State('new-sysname-input', 'value'),
     State('new-launch-input', 'value'),
     State('new-host-input', 'value'),
     State('new-remark-input', 'value'),
-    State('syscode-input', 'value'),
-    State('sysname-input', 'value'),
-    prevent_initial_call=True
+    ],
+    prevent_initial_call=True,
 )
-def handle_modal_and_table(
-    n_add, n_cancel, n_submit, n_search,
-    new_syscode, new_sysname, new_launch, new_host, new_remark,
-    search_syscode, search_sysname
-):
-    triggered_id = ctx.triggered_id
-
-    if triggered_id == 'add-module-button':
-        return True, dash.no_update, dash.no_update
-
-    elif triggered_id == 'cancel-add-module-button':
-        return False, dash.no_update, dash.no_update
-
-    elif triggered_id == 'submit-add-module-button':
-        if not all([new_syscode, new_sysname, new_launch, new_host]):
-            return dash.no_update, dash.no_update,fac.AntdMessage(
-                content='请填写所有必填项！',
-                type='error',
-                duration=2
-            )
-        success=dao_sys.insert_syscode(
-            syscode=new_syscode.strip(),
-            sysname=new_sysname.strip(),
-            launch=new_launch.strip(),
-            host=new_host.strip(),
-            remark=(new_remark or '').strip()
-        )
-        if success:
-            
-            # 重新加载表格数据
-            return False, dao_sys.get_function_list(), fac.AntdMessage(
-                content='新增模块成功！',
-                type='success',
-                duration=2
-            )
-        else:
-            return dash.no_update, dash.no_update, fac.AntdMessage(
-                content='系统编码已存在，请更换！',
-                type='error',
-                duration=2
-            )
-
-    elif triggered_id == 'search-button':
-        data = dao_sys.get_function_list(
-            syscode=search_syscode or '',
-            sysname=search_sysname or ''
-        )
-        return dash.no_update, data, dash.no_update
-
-    return dash.no_update, dash.no_update, dash.no_update
+def add_sys(okCounts, syscode, sysname, launch, host, remark):
+    """新增模块"""
+    if not syscode or not sysname or not launch or not host:
+        from dash_components import MessageManager
+        MessageManager.warning(content='请填写所有必填项！')
+        return dash.no_update
+    
+    success = dao_sys.insert_syscode(
+        syscode=syscode.strip(),
+        sysname=sysname.strip(),
+        launch=launch.strip(),
+        host=host.strip(),
+        remark=(remark or '').strip()
+    )
+    
+    if success:
+        from dash_components import MessageManager
+        MessageManager.success(content='模块添加成功！')
+        initial_data = dao_sys.get_function_list()
+        return [
+            {
+                'key': i['syscode'],
+                **i,
+                'operation': [
+                    {
+                        'content': t__default('编辑'),
+                        'type': 'primary',
+                        'custom': 'update:' + i['syscode'],
+                    },
+                    {
+                        'content': t__default('删除'),
+                        'type': 'primary',
+                        'custom': 'delete:' + i['syscode'],
+                        'danger': True,
+                    },
+                ],
+            }
+            for i in initial_data
+        ]
+    else:
+        from dash_components import MessageManager
+        MessageManager.warning(content='系统编码已存在，请更换！')
+        return dash.no_update
 
 
-
-
-# 重置回调
+# 搜索功能
 @app.callback(
-    Output('new-syscode-input', 'value'),
-    Output('new-sysname-input', 'value'),
-    Output('new-launch-input', 'value'),
-    Output('new-host-input', 'value'),
-    Output('new-remark-input', 'value'),
-    Input('reset-add-module-button', 'nClicks'),
-    prevent_initial_call=True
+    Output('syscode-table', 'data', allow_duplicate=True),
+    Input('search-button', 'nClicks'),
+    [
+        State('syscode-input', 'value'),
+        State('sysname-input', 'value'),
+    ],
+    prevent_initial_call=True,
 )
-def reset_add_module_form(n):
-    return '', '', '', '', ''
+def search_sys(nClicks, search_syscode, search_sysname):
+    """搜索模块"""
+    data = dao_sys.get_function_list(
+        syscode=search_syscode or '',
+        sysname=search_sysname or ''
+    )
+    return [
+        {
+            'key': i['syscode'],
+            **i,
+            'operation': [
+                {
+                    'content': t__default('编辑'),
+                    'type': 'primary',
+                    'custom': 'update:' + i['syscode'],
+                },
+                {
+                    'content': t__default('删除'),
+                    'type': 'primary',
+                    'custom': 'delete:' + i['syscode'],
+                    'danger': True,
+                },
+            ],
+        }
+        for i in data
+    ]
+
+
+# 新增模块按钮回调
+@app.callback(
+    Output('add-module-modal', 'visible'),
+    Input('add-module-button', 'nClicks'),
+    prevent_initial_call=True,
+)
+def open_add_module_modal(nClicks):
+    return True
+
 
 
