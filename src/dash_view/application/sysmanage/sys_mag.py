@@ -84,7 +84,7 @@ def render_content(menu_access, **kwargs):
                 ),
                 style={'width': '100%'},
             ),
-            
+
             # 新增模块表单
             fac.AntdModal(
                 id='add-module-modal',
@@ -192,15 +192,6 @@ def render_content(menu_access, **kwargs):
                 cancelText='取消',
                 okButtonProps={'danger': True},
                 renderFooter=True
-            ),
-
-                        # 新增模块按钮回调
-            fac.AntdButton(
-                id='add-module-button',
-                children='新增模块',
-                type='primary',
-                icon=fac.AntdIcon(icon='antd-plus'),
-                style={'marginBottom': '10px'},
             ),
 
         ]
@@ -439,7 +430,7 @@ def search_sys(nClicks, search_syscode, search_sysname):
     ]
 
 
-# 新增模块按钮回调
+# 新增模块按钮回调（打开新增弹窗）
 @app.callback(
     Output('add-module-modal', 'visible'),
     Input('add-module-button', 'nClicks'),
@@ -447,6 +438,58 @@ def search_sys(nClicks, search_syscode, search_sysname):
 )
 def open_add_module_modal(nClicks):
     return True
+
+# 新增模块提交（点击新增弹窗的“提交”按钮）
+@app.callback(
+    Output('add-module-modal', 'visible', allow_duplicate=True),
+    Output('syscode-table', 'data', allow_duplicate=True),
+    Input('submit-add-module-button', 'nClicks'),
+    State('new-syscode-input', 'value'),
+    State('new-sysname-input', 'value'),
+    State('new-launch-input', 'value'),
+    State('new-host-input', 'value'),
+    State('new-remark-input', 'value'),
+    prevent_initial_call=True,
+)
+def submit_add_module(nClicks, syscode, sysname, launch, host, remark):
+    from dash_components import MessageManager
+    if not nClicks:
+        return dash.no_update, dash.no_update
+    if not syscode or not sysname or not launch or not host:
+        MessageManager.warning(content='请填写所有必填项！')
+        return dash.no_update, dash.no_update
+    ok = dao_sys.insert_syscode(
+        syscode=syscode.strip(),
+        sysname=sysname.strip(),
+        launch=launch.strip(),
+        host=host.strip(),
+        remark=(remark or '').strip(),
+    )
+    if not ok:
+        MessageManager.warning(content='系统编码已存在，请更换！')
+        return dash.no_update, dash.no_update
+    MessageManager.success(content='新增模块成功！')
+    initial_data = dao_sys.get_function_list()
+    return False, [
+        {
+            'key': i['syscode'],
+            **i,
+            'operation': [
+                {
+                    'content': t__default('编辑'),
+                    'type': 'primary',
+                    'custom': 'update:' + i['syscode'],
+                },
+                {
+                    'content': t__default('删除'),
+                    'type': 'primary',
+                    'custom': 'delete:' + i['syscode'],
+                    'danger': True,
+                },
+            ],
+        }
+        for i in initial_data
+    ]
 
 
 
