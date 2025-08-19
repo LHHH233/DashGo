@@ -59,7 +59,7 @@ def render_content(menu_access: MenuAccess, **kwargs):
                     }
                     for i in data
                 ],
-                pageSize=10,
+                pageSize=20,
             ),
             style={'width': '100%'},
         ),

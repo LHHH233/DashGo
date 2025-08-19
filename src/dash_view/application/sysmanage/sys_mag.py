@@ -80,7 +80,7 @@ def render_content(menu_access, **kwargs):
                         }
                         for i in initial_data
                     ],
-                    pageSize=10,
+                    pageSize=20,
                 ),
                 style={'width': '100%'},
             ),
@@ -318,7 +318,7 @@ def delete_sys(okCounts, syscode):
                         'type': 'primary',
                         'custom': 'update:' + i['syscode'],
                     },
-                    {
+                    {  
                         'content': t__default('删除'),
                         'type': 'primary',
                         'custom': 'delete:' + i['syscode'],
