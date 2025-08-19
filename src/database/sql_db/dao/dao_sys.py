@@ -4,10 +4,53 @@ from peewee import DoesNotExist, fn, MySQLDatabase, SqliteDatabase, IntegrityErr
 from common.utilities.util_logger import Log
 from ..entity.table_sys import SysState,Syscode,TInfo,Tpara
 from ..generator import getDateTimeGUID
+import time
 
 logger = Log.get_logger(__name__)
 
+# 简单的内存缓存
+_cache = {}
+_cache_timeout = 30  # 缓存30秒
+
+def _get_cache_key(func_name: str, *args, **kwargs) -> str:
+    """生成缓存键"""
+    return f"{func_name}:{hash(str(args) + str(sorted(kwargs.items())))}"
+
+def _is_cache_valid(cache_data: dict) -> bool:
+    """检查缓存是否有效"""
+    return time.time() - cache_data.get('timestamp', 0) < _cache_timeout
+
 def get_sys_state_data() -> List[Dict]:
+    """获取系统状态数据，使用回退查询方式确保数据正确显示"""
+    cache_key = _get_cache_key('get_sys_state_data')
+    
+    # 清除缓存以便获取最新数据
+    # clear_cache()  # 取消注释以强制刷新缓存
+    
+    # 检查缓存
+    if cache_key in _cache and _is_cache_valid(_cache[cache_key]):
+        logger.info("从缓存获取系统状态数据")
+        return _cache[cache_key]['data']
+    
+    try:
+        # 直接使用回退查询方式，确保数据正确
+        result = _fallback_get_sys_state_data()
+        
+        # 更新缓存
+        _cache[cache_key] = {
+            'data': result,
+            'timestamp': time.time()
+        }
+        
+        logger.info(f"成功获取 {len(result)} 条系统状态数据")
+        return result
+        
+    except Exception as e:
+        logger.error(f"获取系统状态数据失败: {e}")
+        return []
+
+def _fallback_get_sys_state_data() -> List[Dict]:
+    """回退的查询方式，保持原有逻辑"""
     query = (
         Syscode
         .select(
@@ -24,18 +67,44 @@ def get_sys_state_data() -> List[Dict]:
         .order_by(Syscode.flag, Syscode.syscode)
     )
 
-    # 转换为字典列表
     result = []
     for row in query:
-        # 直接使用选择列绑定到主模型实例上的属性，避免访问 row.sysstate
+        infotype = getattr(row, 'infotype', None)
+        taskdate = getattr(row, 'taskdate', None)
+        lastdatetime = getattr(row, 'lastdatetime', None)
+        infotext = getattr(row, 'infotext', None)
+        
+        # 调试信息：打印原始数据
+        # logger.debug(f"系统编码 {row.syscode}: infotype={infotype}, taskdate={taskdate}, lastdatetime={lastdatetime}, infotext={infotext}")
+        
+        # 如果SysState表数据为空，从TInfo表获取最新记录
+        if not infotype:
+            try:
+                latest_info = (
+                    TInfo
+                    .select()
+                    .where(TInfo.syscode == row.syscode)
+                    .order_by(TInfo.infotime.desc())
+                    .first()
+                )
+                
+                if latest_info:
+                    infotype = latest_info.infotype
+                    taskdate = latest_info.taskdate
+                    lastdatetime = latest_info.infotime
+                    infotext = latest_info.infotext
+                    logger.debug(f"从TInfo获取数据 for {row.syscode}: infotype={infotype}, taskdate={taskdate}")
+            except Exception as e:
+                logger.warning(f"获取TInfo数据失败 for syscode {row.syscode}: {e}")
+        
         result.append({
             'syscode': row.syscode,
             'sysname': row.sysname,
             'host': row.host,
-            'infotype': getattr(row, 'infotype', None),
-            'taskdate': getattr(row, 'taskdate', None),
-            'lastdatetime': getattr(row, 'lastdatetime', None),
-            'infotext': getattr(row, 'infotext', None),
+            'infotype': infotype or '未设置',
+            'taskdate': taskdate or '未设置',
+            'lastdatetime': lastdatetime or '未设置',
+            'infotext': infotext or '暂无信息',
         })
     return result
 
@@ -185,5 +254,20 @@ def delete_task_info(syscode: str) -> bool:
     except Exception as e:
         logger.error(f"Delete task info failed: {e}")
         return False
+
+
+def clear_cache():
+    """清除缓存"""
+    global _cache
+    _cache.clear()
+    logger.info("缓存已清除")
+
+def get_cache_info() -> Dict:
+    """获取缓存信息"""
+    return {
+        'cache_size': len(_cache),
+        'cache_keys': list(_cache.keys()),
+        'cache_timeout': _cache_timeout
+    }
 
 

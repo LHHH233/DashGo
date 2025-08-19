@@ -5,6 +5,54 @@ import feffery_utils_components as fuc
 from uuid import uuid4
 from dash import ctx
 from database.sql_db.dao import dao_sys
+import dash
+
+# 异步加载任务监控数据
+@app.callback(
+    [
+        Output('table-click-event-demo', 'data'),
+        Output('task-monitor-loading', 'spinning'),
+        Output('table-click-event-demo', 'loading'),
+    ],
+    Input('task-monitor-loading', 'spinning'),
+    prevent_initial_call=True,
+)
+def load_task_monitor_data(spinning):
+    """异步加载任务监控数据"""
+    if not spinning:  # 当loading结束时触发
+        return dash.no_update, dash.no_update, dash.no_update
+    
+    try:
+        # 获取数据
+        data = dao_sys.get_sys_state_data()
+        
+        # 格式化数据
+        formatted_data = [
+            {
+                'key': i['syscode'],
+                **i,
+            }
+            for i in data
+        ]
+        
+        return formatted_data, False, False  # 返回数据，关闭loading
+        
+    except Exception as e:
+        print(f"加载任务监控数据失败: {e}")
+        # 返回空数据，关闭loading
+        return [], False, False
+
+# 初始化时自动加载数据
+@app.callback(
+    Output('task-monitor-loading', 'spinning', allow_duplicate=True),
+    Input('task-monitor-loading', 'spinning'),
+    prevent_initial_call=False,
+)
+def initialize_task_monitor(spinning):
+    """初始化时自动加载数据"""
+    if spinning is None:  # 首次加载
+        return True
+    return dash.no_update
 
 # 注释掉重复的回调函数，避免与sys_state.py中的回调冲突
 
