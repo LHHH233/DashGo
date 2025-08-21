@@ -124,7 +124,7 @@ app.clientside_callback(
 )
 
 # 导入回调文件确保回调函数被注册
-# import dash_callback.application.sysmanage.sys_state_c  # noqa  # 已改为直接加载数据，不需要异步回调
+import dash_callback.application.sysmanage.sys_state_c  # 详情按钮功能需要此回调文件
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8090, debug=True)

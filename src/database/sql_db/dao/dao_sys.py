@@ -21,11 +21,8 @@ def _is_cache_valid(cache_data: dict) -> bool:
     return time.time() - cache_data.get('timestamp', 0) < _cache_timeout
 
 def get_sys_state_data() -> List[Dict]:
-    """获取系统状态数据，使用回退查询方式确保数据正确显示"""
+    """获取系统状态数据，从SysState表获取任务信息，从Syscode表获取系统基本信息"""
     cache_key = _get_cache_key('get_sys_state_data')
-    
-    # 清除缓存以便获取最新数据
-    # clear_cache()  # 取消注释以强制刷新缓存
     
     # 检查缓存
     if cache_key in _cache and _is_cache_valid(_cache[cache_key]):
@@ -33,8 +30,8 @@ def get_sys_state_data() -> List[Dict]:
         return _cache[cache_key]['data']
     
     try:
-        # 直接使用回退查询方式，确保数据正确
-        result = _fallback_get_sys_state_data()
+        # 新的查询逻辑：从SysState表获取任务信息，从Syscode表获取系统基本信息
+        result = _get_sys_state_data_new()
         
         # 更新缓存
         _cache[cache_key] = {
@@ -48,6 +45,89 @@ def get_sys_state_data() -> List[Dict]:
     except Exception as e:
         logger.error(f"获取系统状态数据失败: {e}")
         return []
+
+def _get_sys_state_data_new() -> List[Dict]:
+    """新的查询方式：从SysState表获取任务信息，从Syscode表获取系统基本信息"""
+    try:
+        # 查询逻辑：
+        # 1. 从Syscode表获取所有有效系统的基本信息（系统编码、系统名称、主机）
+        # 2. 从SysState表获取对应的任务信息（信息类型、任务日期、最后更新时间、信息内容）
+        # 3. 通过系统编码关联两个表
+        
+        query = (
+            Syscode
+            .select(
+                Syscode.syscode,
+                Syscode.sysname,
+                Syscode.host,
+                SysState.infotype,
+                SysState.taskdate,
+                SysState.lastdatetime.alias("lastdatetime"),
+                SysState.infotext
+            )
+            .join(SysState, JOIN.LEFT_OUTER, on=(Syscode.syscode == SysState.syscode))
+            .where(Syscode.flag != '99')  # 排除已删除的系统
+            .order_by(Syscode.flag, Syscode.syscode)
+        )
+        
+        result = []
+        for row in query:
+            # 从Syscode表获取的数据
+            syscode = row.syscode
+            sysname = row.sysname or '未设置'
+            host = row.host or '未设置'
+            
+            # 从SysState表获取的数据
+            infotype = getattr(row, 'infotype', None)
+            taskdate = getattr(row, 'taskdate', None)
+            lastdatetime = getattr(row, 'lastdatetime', None)
+            infotext = getattr(row, 'infotext', None)
+            
+            # 如果SysState表没有对应记录，尝试从TInfo表获取最新记录作为补充
+            if not infotype or not taskdate or not lastdatetime:
+                try:
+                    latest_info = (
+                        TInfo
+                        .select()
+                        .where(TInfo.syscode == syscode)
+                        .order_by(TInfo.infotime.desc())
+                        .first()
+                    )
+                    
+                    if latest_info:
+                        # 只有在SysState表数据缺失时才使用TInfo表数据
+                        if not infotype:
+                            infotype = latest_info.infotype
+                        if not taskdate:
+                            taskdate = latest_info.taskdate
+                        if not lastdatetime:
+                            lastdatetime = latest_info.infotime
+                        if not infotext:
+                            infotext = latest_info.infotext
+                            
+                        logger.debug(f"从TInfo表补充数据 for {syscode}: infotype={infotype}, taskdate={taskdate}")
+                except Exception as e:
+                    logger.warning(f"获取TInfo表补充数据失败 for syscode {syscode}: {e}")
+            
+            # 构建结果数据
+            result.append({
+                'syscode': syscode,
+                'sysname': sysname,
+                'host': host,
+                'infotype': infotype or '未设置',
+                'taskdate': taskdate or '未设置',
+                'lastdatetime': lastdatetime or '未设置',
+                'infotext': infotext or '暂无信息',
+            })
+        
+        logger.info(f"成功查询到 {len(result)} 条系统状态数据")
+        return result
+        
+    except Exception as e:
+        logger.error(f"新的查询方式执行失败: {e}")
+        # 如果新查询失败，回退到原来的查询方式
+        logger.info("回退到原来的查询方式")
+        return _fallback_get_sys_state_data()
 
 def _fallback_get_sys_state_data() -> List[Dict]:
     """回退的查询方式，保持原有逻辑"""
@@ -269,5 +349,126 @@ def get_cache_info() -> Dict:
         'cache_keys': list(_cache.keys()),
         'cache_timeout': _cache_timeout
     }
+
+def get_system_monitor_data() -> List[Dict]:
+    """专门用于任务监控界面的数据获取函数
+    仿照系统管理页面的简单查询方式：
+    1. 从Syscode表获取所有有效系统的基本信息
+    2. 逐个查询每个系统对应的SysState表数据
+    3. 如果SysState表没有数据，从TInfo表获取最新记录
+    """
+    try:
+        # 第一步：从Syscode表获取所有有效系统的基本信息
+        syscode_query = (
+            Syscode
+            .select(Syscode.syscode, Syscode.sysname, Syscode.host)
+            .where(Syscode.flag != '99')
+            .order_by(Syscode.flag, Syscode.syscode)
+        )
+        
+        result = []
+        for syscode_row in syscode_query:
+            syscode = syscode_row.syscode
+            sysname = syscode_row.sysname or '未设置'
+            host = syscode_row.host or '未设置'
+            
+            # 第二步：查询该系统的SysState表数据
+            sysstate_data = None
+            try:
+                sysstate_query = (
+                    SysState
+                    .select()
+                    .where(SysState.syscode == syscode)
+                    .order_by(SysState.lastdatetime.desc())  # 按最后更新时间排序，获取最新记录
+                    .first()
+                )
+                
+                if sysstate_query:
+                    sysstate_data = {
+                        'infotype': sysstate_query.infotype,
+                        'taskdate': sysstate_query.taskdate,
+                        'lastdatetime': sysstate_query.lastdatetime,
+                        'infotext': sysstate_query.infotext
+                    }
+                    logger.debug(f"从SysState表获取到数据 for {syscode}: {sysstate_data}")
+            except Exception as e:
+                logger.warning(f"查询SysState表失败 for syscode {syscode}: {e}")
+            
+            # 第三步：如果SysState表没有数据，从TInfo表获取最新记录作为补充
+            if not sysstate_data or not sysstate_data.get('infotype'):
+                try:
+                    latest_info = (
+                        TInfo
+                        .select()
+                        .where(TInfo.syscode == syscode)
+                        .order_by(TInfo.infotime.desc())
+                        .first()
+                    )
+                    
+                    if latest_info:
+                        if not sysstate_data:
+                            sysstate_data = {}
+                        
+                        # 只有在SysState表数据缺失时才使用TInfo表数据
+                        if not sysstate_data.get('infotype'):
+                            sysstate_data['infotype'] = latest_info.infotype
+                        if not sysstate_data.get('taskdate'):
+                            sysstate_data['taskdate'] = latest_info.taskdate
+                        if not sysstate_data.get('lastdatetime'):
+                            sysstate_data['lastdatetime'] = latest_info.infotime
+                        if not sysstate_data.get('infotext'):
+                            sysstate_data['infotext'] = latest_info.infotext
+                            
+                        logger.debug(f"从TInfo表补充数据 for {syscode}: infotype={sysstate_data.get('infotype')}, taskdate={sysstate_data.get('taskdate')}")
+                except Exception as e:
+                    logger.warning(f"获取TInfo表补充数据失败 for syscode {syscode}: {e}")
+            
+            # 构建结果数据
+            result.append({
+                'syscode': syscode,
+                'sysname': sysname,
+                'host': host,
+                'infotype': sysstate_data.get('infotype') if sysstate_data else '未设置',
+                'taskdate': sysstate_data.get('taskdate') if sysstate_data else '未设置',
+                'lastdatetime': sysstate_data.get('lastdatetime') if sysstate_data else '未设置',
+                'infotext': sysstate_data.get('infotext') if sysstate_data else '暂无信息',
+            })
+        
+        logger.info(f"成功获取任务监控数据 {len(result)} 条")
+        return result
+        
+    except Exception as e:
+        logger.error(f"获取任务监控数据失败: {e}")
+        return []
+
+
+def get_all_task_info_by_syscode(syscode: str) -> List[Dict]:
+    """根据系统编码获取所有任务信息（包括TInfo表中的历史记录）"""
+    try:
+        # 从TInfo表获取该系统的所有任务信息
+        task_infos = (
+            TInfo
+            .select()
+            .where(TInfo.syscode == syscode)
+            .order_by(TInfo.infotime.desc())
+        )
+        
+        result = []
+        for task in task_infos:
+            result.append({
+                'syscode': task.syscode,
+                'infotype': task.infotype or '未设置',
+                'infotime': task.infotime or '未设置',
+                'taskdate': task.taskdate or '未设置',
+                'flag': task.flag or '未设置',
+                'infotext': task.infotext or '暂无信息',
+            })
+        
+        logger.info(f"成功获取系统 {syscode} 的 {len(result)} 条任务信息")
+        return result
+        
+    except Exception as e:
+        logger.error(f"获取系统 {syscode} 的任务信息失败: {e}")
+        return []
 
 

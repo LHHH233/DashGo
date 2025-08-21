@@ -28,7 +28,7 @@ def render_content(menu_access: MenuAccess, **kwargs):
                         fac.AntdDescriptions(
                             id='monitor-sys-desc',
                             items=[],
-                            styles={'label': {'fontWeight': 'bold'}},
+                            labelStyle={'fontWeight': 'bold'},
                             bordered=True,
                             layout='vertical',
                             column=2,
@@ -39,7 +39,7 @@ def render_content(menu_access: MenuAccess, **kwargs):
                         fac.AntdDescriptions(
                             id='monitor-process-desc',
                             items=[],
-                            styles={'label': {'fontWeight': 'bold'}},
+                            labelStyle={'fontWeight': 'bold'},
                             bordered=True,
                             layout='vertical',
                             column=2,
@@ -68,7 +68,7 @@ def render_content(menu_access: MenuAccess, **kwargs):
                         fac.AntdDescriptions(
                             id='monitor-cpu-load-desc',
                             items=[],
-                            styles={'label': {'fontWeight': 'bold'}},
+                            labelStyle={'fontWeight': 'bold'},
                             bordered=True,
                             layout='vertical',
                             column=3,
@@ -79,7 +79,7 @@ def render_content(menu_access: MenuAccess, **kwargs):
                         fac.AntdDescriptions(
                             id='monitor-mem-load-desc',
                             items=[],
-                            styles={'label': {'fontWeight': 'bold'}},
+                            labelStyle={'fontWeight': 'bold'},
                             bordered=True,
                             layout='vertical',
                             column=2,
