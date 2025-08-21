@@ -289,6 +289,7 @@ class JobInfo:
 
 
 def get_apscheduler_all_jobs():
+    conn = None
     try:
         conn = get_connect()
         job_jsons = json.loads(conn.root.get_jobs())
@@ -335,15 +336,38 @@ def get_apscheduler_all_jobs():
         ]
         return aps_job + active_listen_jobs
     except Exception as e:
-        raise e
+        # 如果连接失败，只返回监听任务
+        active_listen_jobs = [
+            JobInfo(
+                job_id=job.job_id,
+                status=job.status,
+                job_next_run_time='-',
+                trigger='listen',
+                plan='-',
+                type=job.type,
+                script_text=job.script_text,
+                script_type=job.script_type,
+                timeout=job.timeout,
+                extract_names=job.extract_names,
+                notify_channels=job.notify_channels,
+                update_by=job.extract_names,
+                update_datetime=f'{job.update_datetime:%Y-%m-%dT%H:%M:%S}',
+                create_by=job.create_by,
+                create_datetime=f'{job.create_datetime:%Y-%m-%dT%H:%M:%S}',
+            )
+            for job in dao_listen_task.get_activa_listen_job()
+        ]
+        return active_listen_jobs
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 
 def start_stop_job(job_id, is_start: bool, type_task: str):
     if type_task == 'listen':
         dao_listen_task.enable_job(job_id=job_id, enable=is_start)
     else:
+        conn = None
         try:
             conn = get_connect()
             if is_start:
@@ -353,33 +377,39 @@ def start_stop_job(job_id, is_start: bool, type_task: str):
         except Exception as e:
             raise e
         finally:
-            conn.close()
+            if conn:
+                conn.close()
 
 
 def remove_job(job_id, task_tye):
     if task_tye == 'listen':
         dao_listen_task.remove_activa_listen_job(job_id=job_id)
     else:
+        conn = None
         try:
             conn = get_connect()
             conn.root.remove_job(job_id=job_id)
         except Exception as e:
             raise e
         finally:
-            conn.close()
+            if conn:
+                conn.close()
 
 
 def modify_job(job_id, **kwargs):
+    conn = None
     try:
         conn = get_connect()
         conn.root.modify_job(job_id=job_id, **kwargs)
     except Exception as e:
         raise e
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 
 def reschedule_job_cron(job_id, second, minute, hour, day, month, day_of_week, year=None, week=None):
+    conn = None
     try:
         conn = get_connect()
         conn.root.reschedule_job(
@@ -397,10 +427,12 @@ def reschedule_job_cron(job_id, second, minute, hour, day, month, day_of_week, y
     except Exception as e:
         raise e
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 
 def reschedule_job_interval(job_id, seconds):
+    conn = None
     try:
         conn = get_connect()
         conn.root.reschedule_job(
@@ -411,20 +443,24 @@ def reschedule_job_interval(job_id, seconds):
     except Exception as e:
         raise e
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 
 def get_platform():
+    conn = None
     try:
         conn = get_connect()
         return conn.root.get_platform()
     except Exception as e:
         raise e
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 
 def get_job(job_id):
+    conn = None
     try:
         conn = get_connect()
         job_json = conn.root.get_job(job_id)
@@ -435,4 +471,5 @@ def get_job(job_id):
     except Exception as e:
         raise e
     finally:
-        conn.close()
+        if conn:
+            conn.close()

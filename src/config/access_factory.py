@@ -8,9 +8,9 @@ from dash_view.application.setting_ import notify_api, listen_api
 
 ################## 【开始】此处导入您的应用 ###################
 from dash_view.application.example_app import subapp1, subapp2
-from dash_view.application.sysmanage import sys_state, sys_mag
+from dash_view.application.sysmanage import sys_state, sys_mag, system_detail
 
-apps = [subapp1, subapp2,sys_state, sys_mag]
+apps = [subapp1, subapp2, sys_state, sys_mag, system_detail]
 
 ################## 【结束】此处导入您的应用 ###################
 
@@ -51,6 +51,7 @@ class AccessFactory:
         '个人信息-页面',
         '工作台-页面',
         '监控页-页面',
+        '系统详情-页面',
     )
 
     # 团队管理员默认权限

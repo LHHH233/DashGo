@@ -60,12 +60,22 @@ app.clientside_callback(
                 has_open_tab_keys = [];
             }
             const urlObj = new URL(href);
-            pathname = urlObj.pathname;
-            if (has_open_tab_keys.includes(pathname)){
+            const pathname = urlObj.pathname;
+
+            // 计算tab唯一key：系统详情页按syscode区分，其它页用pathname
+            let tabKey = pathname;
+            if (pathname === '/sysmanage/system_detail'){
+                const sc = urlObj.searchParams.get('syscode') || '';
+                if (sc){
+                    tabKey = pathname + '?syscode=' + sc;
+                }
+            }
+
+            if (has_open_tab_keys.includes(tabKey)){
                 if (collapsed){
-                    return [window.dash_clientside.no_update, window.dash_clientside.no_update, opened_tab_pathname_infos[pathname][1], opened_tab_pathname_infos[pathname][2],pathname,opened_tab_pathname_infos[pathname][3]];
+                    return [window.dash_clientside.no_update, window.dash_clientside.no_update, opened_tab_pathname_infos[tabKey][1], opened_tab_pathname_infos[tabKey][2],tabKey,opened_tab_pathname_infos[tabKey][3]];
                 }else{
-                    return [window.dash_clientside.no_update, [opened_tab_pathname_infos[pathname][0]], opened_tab_pathname_infos[pathname][1], opened_tab_pathname_infos[pathname][2],pathname,opened_tab_pathname_infos[pathname][3]];
+                    return [window.dash_clientside.no_update, [opened_tab_pathname_infos[tabKey][0]], opened_tab_pathname_infos[tabKey][1], opened_tab_pathname_infos[tabKey][2],tabKey,opened_tab_pathname_infos[tabKey][3]];
                 }
             }else{
                 return [href, window.dash_clientside.no_update, window.dash_clientside.no_update, window.dash_clientside.no_update, window.dash_clientside.no_update, window.dash_clientside.no_update];
@@ -159,6 +169,9 @@ def main_router(href, has_open_tab_keys: List, is_collapsed_menu: bool, trigger)
 
     # 构建key的字符串格式
     key_url_path = menu_item2url_path(url_menu_item)  # 其实应该和url_pathname的值相同
+    # 系统详情页允许多开：tab key 加上syscode后缀
+    if url_menu_item == 'sysmanage.system_detail' and 'syscode' in param:
+        key_url_path = f"{key_url_path}?syscode={param['syscode']}"
     key_url_path_parent = menu_item2url_path(url_menu_item, 1)
 
     # 构建面包屑格式
@@ -191,12 +204,19 @@ def main_router(href, has_open_tab_keys: List, is_collapsed_menu: bool, trigger)
     p_items = Patch()
     p_opened_tab_pathname_infos = Patch()
     p_opened_tab_pathname_infos[key_url_path] = [key_url_path_parent, key_url_path, breadcrumb_items, URL.build(query=url_query).__str__()]
+    
+    # 动态设置标签页标题
+    tab_label = t__access(module_page.title)
+    if url_menu_item == 'sysmanage.system_detail' and 'sysname' in param:
+        # 对于系统详情页面，使用系统名称作为标签页标题
+        tab_label = param['sysname']
+    
     # 情况2： 未打开，通过Patch组件，将新的tab添加到tabs组件中
     p_items.append(
         {
-            'label': t__access(module_page.title),
+            'label': tab_label,
             'key': key_url_path,
-            'closable': False,
+            'closable': True,  # 允许关闭系统详情标签页
             'children': module_page.render_content(menu_access, **param),
         }
     )
@@ -262,15 +282,23 @@ def jump_to_init_page(timeoutCount, pathname, search, hash):
 # 地址栏随tabs的activeKey变化
 app.clientside_callback(
     """
-    (activeKey) => {
+    (activeKey, opened_tab_pathname_infos) => {
         if (activeKey === undefined){
-            return window.dash_clientside.no_update;
+            return [window.dash_clientside.no_update, window.dash_clientside.no_update];
         }
-        return activeKey;
+        // pathname 取 ? 之前；search 从已打开Tab缓存中读取
+        const i = (activeKey || '').indexOf('?');
+        const pathname = i >= 0 ? activeKey.substring(0, i) : activeKey;
+        const search = (opened_tab_pathname_infos && opened_tab_pathname_infos[activeKey]) ? opened_tab_pathname_infos[activeKey][3] : window.dash_clientside.no_update;
+        return [pathname, search];
     }
     """,
-    Output('main-dcc-url', 'pathname'),
+    [
+        Output('main-dcc-url', 'pathname'),
+        Output('main-dcc-url', 'search', allow_duplicate=True),
+    ],
     Input('tabs-container', 'activeKey'),
+    State('main-opened-tab-pathname-infos', 'data'),
     prevent_initial_call=True,
 )
 

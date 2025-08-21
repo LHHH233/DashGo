@@ -43,7 +43,8 @@ def render_content(menu_access: MenuAccess, **kwargs):
                             {
                                 'content': '详情',
                                 'type': 'primary',
-                                'custom': 'detail:' + i['syscode'],
+                                'custom': f"detail:{i['syscode']}:{i['sysname']}",
+                                'danger': False,
                             },
                         ],
                     }
@@ -54,71 +55,6 @@ def render_content(menu_access: MenuAccess, **kwargs):
             style={'width': '100%'},
         ),
         
-        # 详情弹窗
-        fac.AntdModal(
-            id='task-detail-modal',
-            title='任务详情',
-            width="80vw",
-            visible=False,
-            children=[
-                fac.AntdSpin(
-                    id='detail-table-loading',
-                    children=fac.AntdTable(
-                        id='detail-table',
-                        columns=[
-                            {'title': '系统编码', 'dataIndex': 'syscode', 'width': '10%'},
-                            {'title': '信息类型', 'dataIndex': 'infotype', 'width': '12%'},
-                            {'title': '信息时间', 'dataIndex': 'infotime', 'width': '15%'},
-                            {'title': '任务日期', 'dataIndex': 'taskdate', 'width': '12%'},
-                            {'title': '任务标志', 'dataIndex': 'flag', 'width': '10%'},
-                            {'title': '信息内容', 'dataIndex': 'infotext', 'width': '33%'},
-                        ],
-                        data=[],
-                        pagination={
-                            'total': 0,
-                            'current': 1,
-                            'pageSize': 20,
-                            'showSizeChanger': True,
-                            'pageSizeOptions': [20, 50, 100],
-                            'position': 'bottomCenter',
-                            'showQuickJumper': True,
-                        }
-                    )
-                )
-            ]
-        ),
-        
-        fac.AntdDrawer(
-            id='drawer_basic_demo',
-            title='消息日志',
-            width="60vw",
-            children=[
-                fac.AntdSpin(
-                    id='res-table-loading',
-                    children=fac.AntdTable(
-                        id='res-table',
-                        columns=[
-                            {'title': '信息分类', 'dataIndex': 'infotype', "width": "10%"},
-                            {'title': "时间", 'dataIndex': "infotime", "width": "15%"},
-                            {'title': '消息内容', 'dataIndex': 'infotext', "width": "20%"},
-                        ],
-                        data=[],
-                        pagination={
-                            'total': 0,
-                            'current': 1,
-                            'pageSize': 45,
-                            'showSizeChanger': True,
-                            'pageSizeOptions': [45, 90, 180],
-                            'position': 'bottomCenter',
-                            'showQuickJumper': True,
-                        }
-                    )
-                )
-            ]
-        ),
-        
-        dcc.Store(id="syscode-store", data=""),
-        dcc.Store(id="loading-text-store", data=""),
-        html.Div(id='current-edit-task-syscode', style={'display': 'none'}),
-        html.Div(id='task-message', style={'marginTop': '16px'})
+        # 隐藏的详情页面跳转组件容器
+        html.Div(id='detail-redirect-container', style={'display': 'none'}),
     ]

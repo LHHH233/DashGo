@@ -125,6 +125,7 @@ app.clientside_callback(
 
 # 导入回调文件确保回调函数被注册
 import dash_callback.application.sysmanage.sys_state_c  # 详情按钮功能需要此回调文件
+import dash_callback.application.sysmanage.system_detail_c  # 系统详情分页、翻页加载数据
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8090, debug=True)
