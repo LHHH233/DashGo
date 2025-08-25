@@ -11,13 +11,18 @@ class Table(fac.AntdTable):
         else:
             kwargs['style'] = {'width': '100%'}
         kwargs['size'] = 'small'
-        kwargs['pagination'] = {
-            'pageSize': 10 if kwargs.get('pageSize', None) is None else kwargs['pageSize'],
-            'showSizeChanger': True,
-            'pageSizeOptions': [10, 20, 30, 40, 50, 100],
-            'showQuickJumper': True,
-            'position': 'bottomLeft',
-        }
+
+        # 明确的分页设置；仅在缺失时提供合理的默认值
+        if 'pagination' not in kwargs:
+            kwargs['pagination'] = {
+                'pageSize': 10 if kwargs.get('pageSize', None) is None else kwargs['pageSize'],
+                'showSizeChanger': True,
+                'pageSizeOptions': [10, 20, 30, 40, 50, 100],
+                'showQuickJumper': True,
+                'position': 'bottomLeft',
+            }
+
+        # 确保 pageSize 不直接传递；它是分页配置的一部分
         if kwargs.get('pageSize', None) is not None:
-            kwargs.pop('pageSize') 
+            kwargs.pop('pageSize')
         super().__init__(*args, **kwargs)

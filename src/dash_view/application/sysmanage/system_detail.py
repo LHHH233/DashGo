@@ -71,9 +71,8 @@ def render_content(menu_access: MenuAccess, **kwargs):
                     }
                     for idx, i in enumerate(page_data)
                 ],
-                pageSize=default_page_size,
-                bordered=True,
-                size='small',
+                # 禁用表格自带分页，仅使用下方受控分页器
+                pagination=False,
             ),
             style={'width': '100%'},
         ),
@@ -84,9 +83,9 @@ def render_content(menu_access: MenuAccess, **kwargs):
                 current=1,
                 pageSize=default_page_size,
                 total=total_count,
-                showSizeChanger=True,
+                showSizeChanger=False,
                 showQuickJumper=True,
-            ),
+            ),  
             style={'width': '100%', 'marginTop': '10px'},
         ),
         
