@@ -20,6 +20,24 @@ def render_content(menu_access: MenuAccess, **kwargs):
     # 使用新的数据获取函数：从SysState表获取任务信息，从Syscode表获取系统基本信息
     initial_data = dao_sys.get_system_monitor_data()
     
+    def map_infotype_to_badge(value: str):
+        key = (value or '').strip().lower()
+        color = '#d9d9d9'
+        if key in ('info', '信息', 'i'):
+            color = '#52c41a'  # 绿
+        elif key in ('task', 't'):
+            color = '#faad14'  # 黄
+        elif key in ('warning', 'warn', 'w'):
+            color = '#ff4d4f'  # 红
+        return html.Span(style={
+            'display': 'inline-block',
+            'width': '16px',
+            'height': '16px',
+            'borderRadius': '50%',
+            'backgroundColor': color,
+            'boxShadow': '0 0 0 2px rgba(255, 255, 255, 0.45)'
+        })
+    
     return [
         # 任务监控表格
         Card(
@@ -39,6 +57,7 @@ def render_content(menu_access: MenuAccess, **kwargs):
                     {
                         'key': i['syscode'],
                         **i,
+                        'infotype': map_infotype_to_badge(i.get('infotype')),
                         'operation': [
                             {
                                 'content': '详情',

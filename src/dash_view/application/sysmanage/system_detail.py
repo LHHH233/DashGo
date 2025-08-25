@@ -59,14 +59,25 @@ def render_content(menu_access: MenuAccess, **kwargs):
                 id='system-detail-table',
                 columns=[
                     {'title': '时间', 'dataIndex': 'infotime', 'width': '15%'},
-                    {'title': '信息分类', 'dataIndex': 'infotype', 'width': '15%'},
+                    {'title': '信息类型', 'dataIndex': 'infotype', 'width': '15%'},
                     {'title': '消息内容', 'dataIndex': 'infotext', 'width': '70%'},
                 ],
                 data=[
                     {
                         'key': f"{i['infotime']}_{i['infotype']}_{idx}",
                         'infotime': i['infotime'],
-                        'infotype': i['infotype'],
+                        'infotype': html.Span(style={
+                            'display': 'inline-block',
+                            'width': '16px',
+                            'height': '16px',
+                            'borderRadius': '50%',
+                            'backgroundColor': (
+                                '#52c41a' if str(i['infotype']).strip().lower() in ['info', '信息', 'i'] else (
+                                '#faad14' if str(i['infotype']).strip().lower() in ['task', 't'] else (
+                                '#ff4d4f' if str(i['infotype']).strip().lower() in ['warning', 'warn', 'w'] else '#d9d9d9'
+                            ))),
+                            'boxShadow': '0 0 0 2px rgba(255, 255, 255, 0.45)'
+                        }),
                         'infotext': i['infotext'],
                     }
                     for idx, i in enumerate(page_data)
