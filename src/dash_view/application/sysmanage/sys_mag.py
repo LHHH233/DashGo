@@ -80,7 +80,7 @@ def render_content(menu_access, **kwargs):
                         }
                         for i in initial_data
                     ],
-                    pageSize=20,
+                    pageSize=30,
                 ),
                 style={'width': '100%'},
             ),

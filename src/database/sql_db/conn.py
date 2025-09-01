@@ -69,14 +69,12 @@ def create_rds_table():
     from .entity.table_listen_api import SysListenApi
     from .entity.table_listen_task import ApschedulerJobsActiveListen
 
+    # 第一步：创建基础表（无外键依赖）
+    print("正在创建基础表...")
     db_instance.create_tables(
         [
             SysUser,
-            SysRoleAccessMeta,
-            SysUserRole,
-            SysGroupUser,
             SysRole,
-            SysGroupRole,
             SysGroup,
             SysAnnouncement,
             OAuth2Client,
@@ -88,6 +86,18 @@ def create_rds_table():
             SysNotifyApi,
             SysListenApi,
             ApschedulerJobsActiveListen,
+        ],
+        safe=True,
+    )
+    
+    # 第二步：创建关联表（有外键依赖）
+    print("正在创建关联表...")
+    db_instance.create_tables(
+        [
+            SysUserRole,
+            SysGroupRole,
+            SysGroupUser,
+            SysRoleAccessMeta,
         ],
         safe=True,
     )

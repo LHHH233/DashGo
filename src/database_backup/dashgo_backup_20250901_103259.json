@@ -1,0 +1,940 @@
+{
+  "backup_time": "20250901_103259",
+  "database_info": {
+    "host": "172.18.60.11",
+    "database": "unknown",
+    "port": 5432
+  },
+  "tables": {
+    "apscheduler_jobs_active_listen": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('apscheduler_jobs_active_listen_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "type",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "job_id",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 64
+        },
+        {
+          "name": "status",
+          "type": "boolean",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "script_text",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "script_type",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "update_by",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "update_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "create_by",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "create_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "notify_channels",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "extract_names",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "timeout",
+          "type": "integer",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "host",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 128
+        },
+        {
+          "name": "port",
+          "type": "integer",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "username",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "password",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 64
+        },
+        {
+          "name": "listen_channels",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "listen_keyword",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 64
+        }
+      ],
+      "column_names": [
+        "id",
+        "type",
+        "job_id",
+        "status",
+        "script_text",
+        "script_type",
+        "update_by",
+        "update_datetime",
+        "create_by",
+        "create_datetime",
+        "notify_channels",
+        "extract_names",
+        "timeout",
+        "host",
+        "port",
+        "username",
+        "password",
+        "listen_channels",
+        "listen_keyword"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "oauth2_authorization_code": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('oauth2_authorization_code_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "code",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 120
+        },
+        {
+          "name": "client_id",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 48
+        },
+        {
+          "name": "user_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "redirect_uri",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 120
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "id",
+        "code",
+        "client_id",
+        "user_name",
+        "redirect_uri",
+        "expires_at",
+        "scope"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "oauth2_client": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('oauth2_client_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "client_id",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 48
+        },
+        {
+          "name": "client_secret",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 120
+        },
+        {
+          "name": "redirect_uris",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "id",
+        "client_id",
+        "client_secret",
+        "redirect_uris",
+        "scope"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "oauth2_token": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('oauth2_token_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "token",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 256
+        },
+        {
+          "name": "client_id",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 48
+        },
+        {
+          "name": "user_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "id",
+        "token",
+        "client_id",
+        "user_name",
+        "expires_at",
+        "scope"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_announcement": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('sys_announcement_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "announcement",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 512
+        },
+        {
+          "name": "user_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "status",
+          "type": "boolean",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "id",
+        "announcement",
+        "user_name",
+        "datetime",
+        "status"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_apscheduler_extract_value": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('sys_apscheduler_extract_value_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "job_id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "extract_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "value_type",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 16
+        },
+        {
+          "name": "value",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 64
+        },
+        {
+          "name": "start_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "finish_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "id",
+        "job_id",
+        "extract_name",
+        "value_type",
+        "value",
+        "start_datetime",
+        "finish_datetime"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_apscheduler_results": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('sys_apscheduler_results_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "job_id",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 191
+        },
+        {
+          "name": "status",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 8
+        },
+        {
+          "name": "log",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "start_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "finish_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "id",
+        "job_id",
+        "status",
+        "log",
+        "start_datetime",
+        "finish_datetime"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_apscheduler_running": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('sys_apscheduler_running_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "job_id",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 191
+        },
+        {
+          "name": "log",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "order",
+          "type": "integer",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "start_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "id",
+        "job_id",
+        "log",
+        "order",
+        "start_datetime"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_group": {
+      "structure": [
+        {
+          "name": "group_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 128
+        },
+        {
+          "name": "group_status",
+          "type": "boolean",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "update_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "update_by",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "create_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "create_by",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "group_remark",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 255
+        }
+      ],
+      "column_names": [
+        "group_name",
+        "group_status",
+        "update_datetime",
+        "update_by",
+        "create_datetime",
+        "create_by",
+        "group_remark"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_group_role": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('sys_group_role_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "group_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 128
+        },
+        {
+          "name": "role_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        }
+      ],
+      "column_names": [
+        "id",
+        "group_name",
+        "role_name"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_group_user": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('sys_group_user_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "group_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 128
+        },
+        {
+          "name": "user_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "is_admin",
+          "type": "integer",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "id",
+        "group_name",
+        "user_name",
+        "is_admin"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_listen_api": {
+      "structure": [
+        {
+          "name": "api_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 64
+        },
+        {
+          "name": "api_type",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "enable",
+          "type": "boolean",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "params_json",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "api_name",
+        "api_type",
+        "enable",
+        "params_json"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_notify_api": {
+      "structure": [
+        {
+          "name": "api_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 64
+        },
+        {
+          "name": "api_type",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "enable",
+          "type": "boolean",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "params_json",
+          "type": "text",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        }
+      ],
+      "column_names": [
+        "api_name",
+        "api_type",
+        "enable",
+        "params_json"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_role": {
+      "structure": [
+        {
+          "name": "role_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "role_status",
+          "type": "boolean",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "update_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "update_by",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "create_datetime",
+          "type": "timestamp without time zone",
+          "nullable": "NO",
+          "default": null,
+          "max_length": null
+        },
+        {
+          "name": "create_by",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "role_remark",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 255
+        }
+      ],
+      "column_names": [
+        "role_name",
+        "role_status",
+        "update_datetime",
+        "update_by",
+        "create_datetime",
+        "create_by",
+        "role_remark"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_role_access_meta": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": "NO",
+          "default": "nextval('sys_role_access_meta_id_seq'::regclass)",
+          "max_length": null
+        },
+        {
+          "name": "role_name",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        },
+        {
+          "name": "access_meta",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": null,
+          "max_length": 32
+        }
+      ],
+      "column_names": [
+        "id",
+        "role_name",
+        "access_meta"
+      ],
+      "data": [],
+      "row_count": 0
+    },
+    "sys_user": {
+      "structure": [
+        {
+          "name": "id",
+          "type": "character varying",
+          "nullable": "NO",
+          "default": "''::character varying",
+          "max_length": 60
+        },
+        {
+          "name": "user_name",
+          "type": "character varying",
+          "nullable": "YES",
+          "default": "''::character varying",
+          "max_length": 64
+        },
+        {
+          "name": "nickname",
+          "type": "character varying",
+          "nullable": "YES",
+          "default": "''::character varying",
+          "max_length": 64
+        },
+        {
+          "name": "gender",
+          "type": "character varying",
+          "nullable": "YES",
+          "default": "''::character varying",
+          "max_length": 20
+        },
+        {
+          "name": "password",
+          "type": "character varying",
+          "nullable": "YES",
+          "default": "''::character varying",
+          "max_length": 100
+        },
+        {
+          "name": "enable",
+          "type": "character varying",
+          "nullable": "YES",
+          "default": "''::character varying",
+          "max_length": 50
+        },
+        {
+          "name": "remark",
+          "type": "character varying",
+          "nullable": "YES",
+          "default": "''::character varying",
+          "max_length": 500
+        }
+      ],
+      "column_names": [
+        "id",
+        "user_name",
+        "nickname",
+        "gender",
+        "password",
+        "enable",
+        "remark"
+      ],
+      "data": [
+        [
+          "20230417121211-12345",
+          "rola",
+          "杨春林",
+          "m",
+          "rola66..",
+          "1",
+          ""
+        ]
+      ],
+      "row_count": 1
+    }
+  }
+}
