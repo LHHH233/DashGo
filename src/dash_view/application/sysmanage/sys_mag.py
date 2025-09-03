@@ -13,6 +13,14 @@ icon= None
 order=2
 logger= Log.get_logger(__name__)
 
+# 状态码到展示文案的映射
+FLAG_LABELS = {
+    '0': '系统任务',
+    '1': '优先任务',
+    '2': '普通任务',
+    '99': '任务停用',
+}
+
 # 权限注册
 access_metas = (
     '系统管理-页面',
@@ -56,7 +64,7 @@ def render_content(menu_access, **kwargs):
                     {'title': '模块名称', 'dataIndex': 'sysname'},
                     {'title': '运行程序', 'dataIndex': 'launch'},
                     {'title': '主机ip地址', 'dataIndex': 'host'},
-                    {'title': '模块状态', 'dataIndex': 'flag'},
+                    {'title': '模块状态', 'dataIndex': 'flag_label'},
                         {'title': '备注', 'dataIndex': 'remark'},
                         {'title': t__default('操作'), 'dataIndex': 'operation', 'renderOptions': {'renderType': 'button'}},
                     ],
@@ -64,6 +72,7 @@ def render_content(menu_access, **kwargs):
                         {
                             'key': i['syscode'],
                             **i,
+                            'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
                             'operation': [
                                 {
                                     'content': t__default('编辑'),
@@ -168,6 +177,21 @@ def render_content(menu_access, **kwargs):
                                 fac.AntdInput(id='sys-mgmt-update-remark', placeholder='备注', allowClear=True),
                                 label='备注'
                             )
+                            ,
+                            fac.AntdFormItem(
+                                fac.AntdSelect(
+                                    id='sys-mgmt-update-flag',
+                                    options=[
+                                        {'label': '系统任务', 'value': '0'},
+                                        {'label': '优先任务', 'value': '1'},
+                                        {'label': '普通任务', 'value': '2'},
+                                        {'label': '任务停用', 'value': '99'},
+                                    ],
+                                    placeholder='请选择模块状态'
+                                ),
+                                label='模块状态',
+                                required=True
+                            )
                         ],
                         layout='vertical',
                         id='edit-module-form'
@@ -210,6 +234,7 @@ def render_content(menu_access, **kwargs):
         Output('sys-mgmt-update-launch', 'value'),
         Output('sys-mgmt-update-host', 'value'),
         Output('sys-mgmt-update-remark', 'value'),
+        Output('sys-mgmt-update-flag', 'value'),
     ],
     Input('syscode-table', 'nClicksButton'),
     State('syscode-table', 'clickedCustom'),
@@ -233,8 +258,9 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
                 module_info['launch'],
                 module_info['host'],
                 module_info.get('remark', ''),
+                str(module_info.get('flag', '') or ''),
             ]
-    return [dash.no_update] * 8
+    return [dash.no_update] * 9
 
 
 # 更新模块
@@ -247,11 +273,12 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
         State('sys-mgmt-update-launch', 'value'),
         State('sys-mgmt-update-host', 'value'),
         State('sys-mgmt-update-remark', 'value'),
+        State('sys-mgmt-update-flag', 'value'),
     ],
     prevent_initial_call=True,
 )
-def update_sys(okCounts, syscode, sysname, launch, host, remark):
-    if not syscode or not sysname or not launch or not host:
+def update_sys(okCounts, syscode, sysname, launch, host, remark, flag):
+    if not syscode or not sysname or not launch or not host or not flag:
         from dash_components import MessageManager
         MessageManager.warning(content='请填写所有必填项！')
         return dash.no_update
@@ -261,7 +288,8 @@ def update_sys(okCounts, syscode, sysname, launch, host, remark):
         sysname=sysname.strip(),
         launch=launch.strip(),
         host=host.strip(),
-        remark=(remark or '').strip()
+        remark=(remark or '').strip(),
+        flag=str(flag)
     )
     
     if success:
@@ -272,6 +300,7 @@ def update_sys(okCounts, syscode, sysname, launch, host, remark):
             {
                 'key': i['syscode'],
                 **i,
+                'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
                 'operation': [
                     {
                         'content': t__default('编辑'),
@@ -312,6 +341,7 @@ def delete_sys(okCounts, syscode):
             {
                 'key': i['syscode'],
                 **i,
+                'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
                 'operation': [
                     {
                         'content': t__default('编辑'),
@@ -370,6 +400,7 @@ def add_sys(okCounts, syscode, sysname, launch, host, remark):
             {
                 'key': i['syscode'],
                 **i,
+                'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
                 'operation': [
                     {
                         'content': t__default('编辑'),
@@ -392,7 +423,7 @@ def add_sys(okCounts, syscode, sysname, launch, host, remark):
         return dash.no_update
 
 
-# 搜索功能（临时注释掉）
+# 搜索功能
 @app.callback(
     Output('syscode-table', 'data', allow_duplicate=True),
     Input('search-button', 'nClicks'),
@@ -412,6 +443,7 @@ def search_sys(nClicks, search_syscode, search_sysname):
         {
             'key': i['syscode'],
             **i,
+            'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
             'operation': [
                 {
                     'content': t__default('编辑'),

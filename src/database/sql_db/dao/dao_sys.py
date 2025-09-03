@@ -242,14 +242,15 @@ def insert_syscode(syscode: str, sysname: str, host: str, launch:str,remark:str)
         return False
 
 
-def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: str) -> bool:
+def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: str, flag: str) -> bool:
     """更新系统模块信息"""
     try:
         query = Syscode.update(
             sysname=sysname,
             host=host,
             launch=launch,
-            remark=remark
+            remark=remark,
+            flag=flag
         ).where(Syscode.syscode == syscode)
         
         affected_rows = query.execute()
