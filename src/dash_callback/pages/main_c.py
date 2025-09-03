@@ -195,10 +195,11 @@ def main_router(href, has_open_tab_keys: List, is_collapsed_menu: bool, trigger)
 
     # 获取用户权限
     menu_access: MenuAccess = get_menu_access()
-    # 没有权限，返回401
+    # 没有权限，返回401（系统详情隐藏于菜单，但允许持有权限者通过跳转访问）
     if url_menu_item not in menu_access.menu_items:
-        set_props('root-container', {'children': page_401.render()})
-        return dash.no_update
+        if not (url_menu_item == 'sysmanage.system_detail' and menu_access.has_access('系统详情-页面')):
+            set_props('root-container', {'children': page_401.render()})
+            return dash.no_update
 
     ################# 返回页面 #################
     p_items = Patch()

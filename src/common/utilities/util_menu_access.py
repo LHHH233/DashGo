@@ -77,6 +77,9 @@ class MenuAccess:
         menu_items = set()
         for access_meta in all_access_meta:
             menu_item = AccessFactory.get_dict_access_meta2menu_item().get(access_meta)
+            # 隐藏“系统详情”二级菜单，但不影响其路由可访问
+            if menu_item == 'sysmanage.system_detail':
+                continue
             menu_items.add(menu_item)
         return menu_items
 
