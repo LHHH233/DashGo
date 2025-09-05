@@ -1,4 +1,5 @@
 import feffery_antd_components as fac
+from dash import dcc
 from dash_view.framework.aside import render_aside_content
 from dash_view.framework.head import render_head_content
 from common.utilities.util_browser import get_browser_info
@@ -43,35 +44,40 @@ def render_content(menu_access: MenuAccess):
                             'boxShadow': '0 1px 4px rgba(0,21,41,.08)',
                         },
                     ),
-                    # tabs块
+                    # tabs块（增加全局Loading包裹，路由切换和详情跳转时展示加载动画）
                     fac.AntdRow(
                         fuc.FefferyDiv(
-                            fac.AntdTabs(
-                                id='tabs-container',
-                                tabPaneAnimated=False,
-                                tabBarRightExtraContent=fac.AntdSpace(
-                                    [
-                                        fac.AntdTooltip(
-                                            fac.AntdIcon(
-                                                id='tabs-refresh',
-                                                icon='fc-synchronize',
-                                                debounceWait=300,
-                                                style={'cursor': 'pointer', 'marginRight': '10px', 'fontSize': '1.2em'},
+                            dcc.Loading(
+                                id='global-tabs-loading',
+                                type='circle',
+                                style={'width': '100%', 'height': '100%', 'display': 'flex', 'alignItems': 'center', 'justifyContent': 'center'},
+                                children=fac.AntdTabs(
+                                    id='tabs-container',
+                                    tabPaneAnimated=False,
+                                    tabBarRightExtraContent=fac.AntdSpace(
+                                        [
+                                            fac.AntdTooltip(
+                                                fac.AntdIcon(
+                                                    id='tabs-refresh',
+                                                    icon='fc-synchronize',
+                                                    debounceWait=300,
+                                                    style={'cursor': 'pointer', 'marginRight': '10px', 'fontSize': '1.2em'},
+                                                ),
+                                                title=t__default('刷新'),
+                                                placement='left',
                                             ),
-                                            title=t__default('刷新'),
-                                            placement='left',
-                                        ),
-                                    ]
+                                        ]
+                                    ),
+                                    size='small',
+                                    items=[],
+                                    type='editable-card',
+                                    className={
+                                        'width': '100%',
+                                        'height': 'calc(100vh - 50px)',
+                                        'paddingLeft': '8px',
+                                        'paddingRight': '8px',
+                                    },
                                 ),
-                                size='small',
-                                items=[],
-                                type='editable-card',
-                                className={
-                                    'width': '100%',
-                                    'height': 'calc(100vh - 50px)',
-                                    'paddingLeft': '8px',
-                                    'paddingRight': '8px',
-                                },
                             ),
                             className={
                                 'width': '100%',
