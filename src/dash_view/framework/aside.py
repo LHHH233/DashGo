@@ -15,7 +15,7 @@ def render_aside_content(menu_access: MenuAccess):
                         fac.AntdImage(
                             width=40,
                             height=40,
-                            src=get_asset_url('imgs/logo.png'),
+                            src=get_asset_url('imgs/img02.jpg'),
                             preview=False,
                         ),
                         fac.AntdText(
@@ -23,7 +23,7 @@ def render_aside_content(menu_access: MenuAccess):
                             id='logo-text',
                             ellipsis=True,
                             className={
-                                'fontSize': '20px',
+                                'fontSize': '16px',
                                 'fontWeight': 'bold',
                                 'color': 'rgb(245,245,245)',
                             },

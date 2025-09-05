@@ -180,9 +180,10 @@ def render_content():
                 className={
                     'width': 'max(25%,300px)',
                     'height': 'max(40%,600px)',
-                    'marginRight': '15%',
+                    'marginRight': '10%',
+                    'marginTop': '-20vh',
                     'backdropFilter': 'blur(10px)',
-                    'backgroundColor': 'rgba(0, 0, 0, 0.15)',
+                    'backgroundColor': 'rgba(0, 0, 0, 0)',
                     'borderRadius': '10px',
                     'display': 'flex',
                     'flexDirection': 'column',
@@ -196,7 +197,7 @@ def render_content():
         ],
         className={
             'display': 'flex',
-            'backgroundImage': 'url("/assets/imgs/login_background.jpeg")',
+            'backgroundImage': 'url("/assets/imgs/login_background.png")',
             'backgroundSize': 'cover',
             'backgroundPosition': 'center center',
             'backgroundAttachment': 'fixed',
