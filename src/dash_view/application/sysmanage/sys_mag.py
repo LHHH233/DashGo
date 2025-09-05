@@ -5,7 +5,8 @@ import feffery_antd_components as fac
 from database.sql_db.dao import dao_sys
 from server import app
 import dash
-from dash import ctx
+from dash import ctx, set_props
+from urllib.parse import quote
 from dash_components import Card, Table
 from i18n import t__default
 title='系统管理'
@@ -75,6 +76,11 @@ def render_content(menu_access, **kwargs):
                             'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
                             'operation': [
                                 {
+                                    'content': '详情',
+                                    'type': 'primary',
+                                    'custom': f"detail:{i['syscode']}:{i['sysname']}",
+                                },
+                                {
                                     'content': t__default('编辑'),
                                     'type': 'primary',
                                     'custom': 'update:' + i['syscode'],
@@ -93,6 +99,8 @@ def render_content(menu_access, **kwargs):
                 ),
                 style={'width': '100%'},
             ),
+            # 详情跳转容器（隐藏）
+            html.Div(id='detail-redirect-container', style={'display': 'none'}),
             
             # 新增模块表单
             fac.AntdModal(
@@ -247,7 +255,21 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
         return [
             True,
             syscode,
-        ] + [dash.no_update] * 6
+        ] + [dash.no_update] * 7
+    elif clickedCustom.startswith('detail:'):
+        # detail:<syscode>:<sysname>
+        try:
+            parts = clickedCustom.split(':')
+            syscode = parts[1]
+            sysname = parts[2] if len(parts) >= 3 else '未知系统'
+            encoded_syscode = quote(syscode)
+            encoded_sysname = quote(sysname)
+            pathname = '/sysmanage/system_detail'
+            search = f"?syscode={encoded_syscode}&sysname={encoded_sysname}"
+            set_props('main-dcc-url', {'pathname': pathname, 'search': search})
+        except Exception:
+            pass
+        return [dash.no_update] * 9
     elif clickedCustom.startswith('update:'):
         module_info = dao_sys.get_syscode_by_code(syscode)
         if module_info:
@@ -303,6 +325,11 @@ def update_sys(okCounts, syscode, sysname, launch, host, remark, flag):
                 'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
                 'operation': [
                     {
+                        'content': '详情',
+                        'type': 'primary',
+                        'custom': 'detail:' + i['syscode'] + ':' + i['sysname'],
+                    },
+                    {
                         'content': t__default('编辑'),
                         'type': 'primary',
                         'custom': 'update:' + i['syscode'],
@@ -343,6 +370,11 @@ def delete_sys(okCounts, syscode):
                 **i,
                 'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
                 'operation': [
+                    {
+                        'content': '详情',
+                        'type': 'primary',
+                        'custom': 'detail:' + i['syscode'] + ':' + i['sysname'],
+                    },
                     {
                         'content': t__default('编辑'),
                         'type': 'primary',
@@ -403,6 +435,11 @@ def add_sys(okCounts, syscode, sysname, launch, host, remark):
                 'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
                 'operation': [
                     {
+                        'content': '详情',
+                        'type': 'primary',
+                        'custom': 'detail:' + i['syscode'] + ':' + i['sysname'],
+                    },
+                    {
                         'content': t__default('编辑'),
                         'type': 'primary',
                         'custom': 'update:' + i['syscode'],
@@ -445,6 +482,11 @@ def search_sys(nClicks, search_syscode, search_sysname):
             **i,
             'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
             'operation': [
+                {
+                    'content': '详情',
+                    'type': 'primary',
+                    'custom': 'detail:' + i['syscode'] + ':' + i['sysname'],
+                },
                 {
                     'content': t__default('编辑'),
                     'type': 'primary',
