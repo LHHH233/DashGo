@@ -6,6 +6,7 @@ from dash import html, dcc
 from dash_components import Card, Table
 from i18n import t__default
 from database.sql_db.dao import dao_sys
+from datetime import datetime, timedelta
 
 # 二级菜单的标题、图标和显示顺序
 title = '任务监控'
@@ -16,19 +17,85 @@ logger = Log.get_logger(__name__)
 access_metas = ('任务监控-页面',)
 
 
+def parse_datetime_string(datetime_str: str) -> datetime:
+    """解析日期时间字符串，支持多种格式"""
+    if not datetime_str or datetime_str.strip() == '' or datetime_str == '未设置':
+        return None
+    
+    datetime_str = datetime_str.strip()
+    
+    # 尝试多种日期时间格式
+    formats = [
+        '%Y-%m-%d %H:%M:%S',
+        '%Y-%m-%d %H:%M',
+        '%Y-%m-%d',
+        '%Y/%m/%d %H:%M:%S',
+        '%Y/%m/%d %H:%M',
+        '%Y/%m/%d',
+        '%Y%m%d %H:%M:%S',
+        '%Y%m%d %H:%M',
+        '%Y%m%d',
+    ]
+    
+    for fmt in formats:
+        try:
+            return datetime.strptime(datetime_str, fmt)
+        except ValueError:
+            continue
+    
+    logger.warning(f"无法解析日期时间字符串: {datetime_str}")
+    return None
+
+
+def is_within_one_day(datetime1: datetime, datetime2: datetime) -> bool:
+    """判断两个日期时间是否在一天之内"""
+    if not datetime1 or not datetime2:
+        return False
+    
+    time_diff = abs((datetime1 - datetime2).total_seconds())
+    return time_diff <= 86400  # 86400秒 = 1天
+
+
 def render_content(menu_access: MenuAccess, **kwargs):
     # 使用新的数据获取函数：从SysState表获取任务信息，从Syscode表获取系统基本信息
     initial_data = dao_sys.get_system_monitor_data()
     
-    def map_infotype_to_badge(value: str):
-        key = (value or '').strip().lower()
-        color = '#d9d9d9'
+    def map_infotype_to_badge(infotype: str, taskdate: str = None, lastdatetime: str = None):
+        """根据信息类型、任务日期和最后响应时间判断颜色"""
+        key = (infotype or '').strip().lower()
+        color = '#d9d9d9'  # 默认灰色
+        
+        # info 直接判绿
         if key in ('info', '信息', 'i'):
             color = '#52c41a'  # 绿
+        
+        # task 直接判绿
         elif key in ('task', 't'):
-            color = '#faad14'  # 黄
-        elif key in ('warning', 'warn', 'w'):
+            color = '#52c41a'  # 绿
+        
+        # error 直接判红
+        elif key in ('error', 'e'):
             color = '#ff4d4f'  # 红
+        
+        # warning 根据任务日期和最后响应时间判断
+        elif key in ('warning', 'warn', 'w'):
+            task_date = parse_datetime_string(taskdate)
+            last_response_time = parse_datetime_string(lastdatetime)
+            current_time = datetime.now()
+            
+            if task_date:
+                # 如果任务日期不为空，比较最后响应时间和任务日期
+                if is_within_one_day(last_response_time, task_date):
+                    color = '#faad14'  # 黄
+                else:
+                    color = '#ff4d4f'  # 红
+            else:
+                # 如果任务日期为空，看最后响应时间距现在时间
+                if last_response_time and is_within_one_day(last_response_time, current_time):
+                    color = '#faad14'  # 黄
+                else:
+                    color = '#ff4d4f'  # 红
+        
         return html.Span(style={
             'display': 'inline-block',
             'width': '16px',
@@ -57,7 +124,11 @@ def render_content(menu_access: MenuAccess, **kwargs):
                     {
                         'key': i['syscode'],
                         **i,
-                        'infotype': map_infotype_to_badge(i.get('infotype')),
+                        'infotype': map_infotype_to_badge(
+                            i.get('infotype'), 
+                            i.get('taskdate'), 
+                            i.get('lastdatetime')
+                        ),
                         'operation': [
                             {
                                 'content': '详情',
