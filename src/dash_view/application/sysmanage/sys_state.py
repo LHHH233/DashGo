@@ -7,6 +7,7 @@ from dash_components import Card, Table
 from i18n import t__default
 from database.sql_db.dao import dao_sys
 from datetime import datetime, timedelta
+import re
 
 # 二级菜单的标题、图标和显示顺序
 title = '任务监控'
@@ -79,19 +80,80 @@ def render_content(menu_access: MenuAccess, **kwargs):
         
         # warning 根据任务日期和最后响应时间判断
         elif key in ('warning', 'warn', 'w'):
-            task_date = parse_datetime_string(taskdate)
-            last_response_time = parse_datetime_string(lastdatetime)
-            current_time = datetime.now()
-            
-            if task_date:
-                # 如果任务日期不为空，比较最后响应时间和任务日期
-                if is_within_one_day(last_response_time, task_date):
-                    color = '#faad14'  # 黄
-                else:
-                    color = '#ff4d4f'  # 红
+            now_dt = datetime.now()
+
+            def color_for_taskdate(taskdate_str: str) -> str:
+                """根据任务日期字符串与当前日期判定颜色（不为空时）。
+                规则：
+                - 一般情况：任务日期与当前日期在一天之内判黄，否则判红。
+                - 特殊格式：
+                  1) yyyymm → 按 yyyymm01 处理后套用上述规则
+                  2) yyyymm-yyyymmdd：
+                     - 若 yyyymm 在当前月份之前 → 红
+                     - 若 yyyymm 在当前月份之后 → 绿
+                     - 若 yyyymm 与当前月份相同 → 解析 yyyymmdd，与当前日期一天内黄，否则红
+                """
+                if not taskdate_str or taskdate_str == '未设置':
+                    return None
+
+                s = taskdate_str.strip()
+
+                # 匹配 yyyymm-yyyymmdd
+                match_range = re.fullmatch(r"(\d{6})-(\d{8})", s)
+                if match_range:
+                    yyyymm = match_range.group(1)
+                    yyyymmdd = match_range.group(2)
+
+                    # 当前年月
+                    current_yyyymm = now_dt.strftime('%Y%m')
+
+                    if yyyymm < current_yyyymm:
+                        return '#ff4d4f'  # 红（过去的月份）
+                    if yyyymm > current_yyyymm:
+                        return '#52c41a'  # 绿（未来的月份）
+
+                    # 同月：解析 yyyymmdd
+                    try:
+                        td = datetime.strptime(yyyymmdd, '%Y%m%d')
+                    except ValueError:
+                        logger.warning(f"无法解析任务日期(yyyymmdd): {yyyymmdd}")
+                        return '#ff4d4f'
+
+                    return '#faad14' if is_within_one_day(td, now_dt) else '#ff4d4f'
+
+                # 匹配纯 yyyymm
+                if re.fullmatch(r"\d{6}", s):
+                    try:
+                        td = datetime.strptime(s + '01', '%Y%m%d')
+                    except ValueError:
+                        logger.warning(f"无法解析任务日期(yyyymm01): {s}")
+                        return '#ff4d4f'
+                    # 一般规则：
+                    # - 若任务日期在当前日期之后 → 黄
+                    # - 若在当前日期之前或当天：
+                    #     - 过去一天内 → 黄
+                    #     - 过去一天之外 → 红
+                    if td.date() > now_dt.date():
+                        return '#faad14'
+                    past_sec = (now_dt - td).total_seconds()
+                    return '#faad14' if 0 <= past_sec <= 86400 else '#ff4d4f'
+
+                # 常规日期解析
+                td = parse_datetime_string(s)
+                if td:
+                    if td.date() > now_dt.date():
+                        return '#faad14'  # 未来 → 黄
+                    past_sec = (now_dt - td).total_seconds()
+                    return '#faad14' if 0 <= past_sec <= 86400 else '#ff4d4f'
+                return None
+
+            decided = color_for_taskdate(taskdate or '')
+            if decided:
+                color = decided
             else:
-                # 如果任务日期为空，看最后响应时间距现在时间
-                if last_response_time and is_within_one_day(last_response_time, current_time):
+                # 任务日期为空或不可解析时，若为 warning：按最后响应时间与现在判定
+                last_response_time = parse_datetime_string(lastdatetime)
+                if last_response_time and is_within_one_day(last_response_time, now_dt):
                     color = '#faad14'  # 黄
                 else:
                     color = '#ff4d4f'  # 红
