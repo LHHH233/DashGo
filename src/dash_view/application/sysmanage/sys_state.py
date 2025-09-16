@@ -129,12 +129,12 @@ def render_content(menu_access: MenuAccess, **kwargs):
                         logger.warning(f"无法解析任务日期(yyyymm01): {s}")
                         return '#ff4d4f'
                     # 一般规则：
-                    # - 若任务日期在当前日期之后 → 黄
+                    # - 若任务日期在当前日期之后 → 绿
                     # - 若在当前日期之前或当天：
                     #     - 过去一天内 → 黄
                     #     - 过去一天之外 → 红
                     if td.date() > now_dt.date():
-                        return '#faad14'
+                        return '#52c41a'
                     past_sec = (now_dt - td).total_seconds()
                     return '#faad14' if 0 <= past_sec <= 86400 else '#ff4d4f'
 
