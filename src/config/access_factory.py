@@ -1,6 +1,6 @@
 # 本应用的权限工厂，此处手动导入应用模块 - 内置应用，请勿修改
 from dash_view.application.access_ import role_mgmt, user_mgmt, group_auth, group_mgmt
-from dash_view.application.dashboard_ import workbench, monitor
+from dash_view.application.dashboard_ import workbench, monitor, task_monitor
 from dash_view.application.person_ import personal_info
 from dash_view.application.message_ import announcement
 from dash_view.application.task_ import task_mgmt, task_log
@@ -8,9 +8,9 @@ from dash_view.application.setting_ import notify_api, listen_api
 
 ################## 【开始】此处导入您的应用 ###################
 from dash_view.application.example_app import subapp1, subapp2
-from dash_view.application.sysmanage import sys_state, sys_mag, system_detail
+from dash_view.application.sysmanage import sys_mag, system_detail
 
-apps = [subapp1, subapp2, sys_state, sys_mag, system_detail]
+apps = [subapp1, subapp2, sys_mag, system_detail]
 
 ################## 【结束】此处导入您的应用 ###################
 
@@ -28,6 +28,7 @@ class AccessFactory:
         group_mgmt,
         workbench,
         monitor,
+        task_monitor,
         personal_info,
         announcement,
         task_mgmt,
