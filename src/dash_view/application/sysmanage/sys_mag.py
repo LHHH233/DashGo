@@ -22,6 +22,23 @@ FLAG_LABELS = {
     '99': '任务停用',
 }
 
+# 启用状态到展示文案的映射
+ENABLED_LABELS = {
+    True: '启用',
+    False: '禁用',
+    '1': '启用',
+    '0': '禁用',
+    't': '启用',
+    'f': '禁用',
+}
+
+# 调度类型到展示文案的映射
+SCHEDULE_TYPE_LABELS = {
+    'interval': '间隔调度',
+    'cron': 'Cron调度',
+    'scheduled': '定时调度',
+}
+
 # 权限注册
 access_metas = (
     '系统管理-页面',
@@ -66,14 +83,24 @@ def render_content(menu_access, **kwargs):
                     {'title': '运行程序', 'dataIndex': 'launch'},
                     {'title': '主机ip地址', 'dataIndex': 'host'},
                     {'title': '模块状态', 'dataIndex': 'flag_label'},
-                        {'title': '备注', 'dataIndex': 'remark'},
-                        {'title': t__default('操作'), 'dataIndex': 'operation', 'renderOptions': {'renderType': 'button'}},
+                    {'title': '是否启用', 'dataIndex': 'enabled_label'},
+                    {'title': '调度类型', 'dataIndex': 'schedule_type_label'},
+                    {'title': '间隔秒数', 'dataIndex': 'interval_seconds'},
+                    {'title': 'Cron表达式', 'dataIndex': 'cron_expr'},
+                    {'title': '运行时间', 'dataIndex': 'run_at'},
+                    {'title': '备注', 'dataIndex': 'remark'},
+                    {'title': t__default('操作'), 'dataIndex': 'operation', 'renderOptions': {'renderType': 'button'}},
                     ],
                     data=[
                         {
                             'key': i['syscode'],
                             **i,
                             'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
+                            'enabled_label': ENABLED_LABELS.get(i.get('enabled', True), '启用'),
+                            'schedule_type_label': SCHEDULE_TYPE_LABELS.get(str(i.get('schedule_type', 'interval')), '间隔调度'),
+                            'interval_seconds': i.get('interval_seconds', ''),
+                            'cron_expr': i.get('cron_expr', ''),
+                            'run_at': i.get('run_at', ''),
                             'operation': [
                                 {
                                     'content': '详情',
@@ -112,19 +139,83 @@ def render_content(menu_access, **kwargs):
                         [
                             fac.AntdFormItem(
                                 fac.AntdInput(id='new-syscode-input', placeholder='C001', allowClear=True),
-                                label='系统编码'
+                                label='系统编码',
+                                required=True
                             ),
                             fac.AntdFormItem(
                                 fac.AntdInput(id='new-sysname-input', placeholder='WRF模型运算', allowClear=True),
-                                label='模块名称'
+                                label='模块名称',
+                                required=True
                             ),
                             fac.AntdFormItem(
                                 fac.AntdInput(id='new-launch-input', placeholder='wrf_run.py', allowClear=True),
-                                label='运行程序'
+                                label='运行程序',
+                                required=True
                             ),
                             fac.AntdFormItem(
                                 fac.AntdInput(id='new-host-input', placeholder='**.**.**.**', allowClear=True),
-                                label='主机ip地址'
+                                label='主机ip地址',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdSelect(
+                                    id='new-flag-select',
+                                    options=[
+                                        {'label': '系统任务', 'value': '0'},
+                                        {'label': '优先任务', 'value': '1'},
+                                        {'label': '普通任务', 'value': '2'},
+                                        {'label': '任务停用', 'value': '99'},
+                                    ],
+                                    placeholder='请选择模块状态',
+                                    defaultValue='99'
+                                ),
+                                label='模块状态',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdRadioGroup(
+                                    id='new-enabled-radio',
+                                    options=[
+                                        {'label': '启用', 'value': '1'},
+                                        {'label': '禁用', 'value': '0'},
+                                    ],
+                                    defaultValue='1'
+                                ),
+                                label='是否启用',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdSelect(
+                                    id='new-schedule-type-select',
+                                    options=[
+                                        {'label': '间隔调度', 'value': 'interval'},
+                                        {'label': 'Cron调度', 'value': 'cron'},
+                                        {'label': '定时调度', 'value': 'scheduled'},
+                                    ],
+                                    placeholder='请选择调度类型'
+                                ),
+                                label='调度类型',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-interval-seconds-input', placeholder='120', allowClear=True),
+                                label='间隔秒数',
+                                help='调度类型为间隔调度时必填'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-cron-expr-input', placeholder='*/10 * * * *', allowClear=True),
+                                label='Cron表达式',
+                                help='调度类型为Cron调度时必填'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-run-at-input', placeholder='2025-12-31 23:59:59', allowClear=True),
+                                label='运行时间',
+                                help='调度类型为定时调度时必填，格式：YYYY-MM-DD HH:MM:SS'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='new-misfire-grace-input', placeholder='300', allowClear=True),
+                                label='错失容忍秒数',
+                                help='任务错失执行的容忍时间（秒）'
                             ),
                             fac.AntdFormItem(
                                 fac.AntdInput(id='new-remark-input', placeholder='备注', allowClear=True),
@@ -184,8 +275,7 @@ def render_content(menu_access, **kwargs):
                             fac.AntdFormItem(
                                 fac.AntdInput(id='sys-mgmt-update-remark', placeholder='备注', allowClear=True),
                                 label='备注'
-                            )
-                            ,
+                            ),
                             fac.AntdFormItem(
                                 fac.AntdSelect(
                                     id='sys-mgmt-update-flag',
@@ -199,6 +289,50 @@ def render_content(menu_access, **kwargs):
                                 ),
                                 label='模块状态',
                                 required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdRadioGroup(
+                                    id='sys-mgmt-update-enabled',
+                                    options=[
+                                        {'label': '启用', 'value': '1'},
+                                        {'label': '禁用', 'value': '0'},
+                                    ]
+                                ),
+                                label='是否启用',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdSelect(
+                                    id='sys-mgmt-update-schedule-type',
+                                    options=[
+                                        {'label': '间隔调度', 'value': 'interval'},
+                                        {'label': 'Cron调度', 'value': 'cron'},
+                                        {'label': '定时调度', 'value': 'scheduled'},
+                                    ],
+                                    placeholder='请选择调度类型'
+                                ),
+                                label='调度类型',
+                                required=True
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='sys-mgmt-update-interval-seconds', placeholder='120', allowClear=True),
+                                label='间隔秒数',
+                                help='调度类型为间隔调度时必填'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='sys-mgmt-update-cron-expr', placeholder='*/10 * * * *', allowClear=True),
+                                label='Cron表达式',
+                                help='调度类型为Cron调度时必填'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='sys-mgmt-update-run-at', placeholder='2025-12-31 23:59:59', allowClear=True),
+                                label='运行时间',
+                                help='调度类型为定时调度时必填，格式：YYYY-MM-DD HH:MM:SS'
+                            ),
+                            fac.AntdFormItem(
+                                fac.AntdInput(id='sys-mgmt-update-misfire-grace', placeholder='300', allowClear=True),
+                                label='错失容忍秒数',
+                                help='任务错失执行的容忍时间（秒）'
                             )
                         ],
                         layout='vertical',
@@ -243,6 +377,12 @@ def render_content(menu_access, **kwargs):
         Output('sys-mgmt-update-host', 'value'),
         Output('sys-mgmt-update-remark', 'value'),
         Output('sys-mgmt-update-flag', 'value'),
+        Output('sys-mgmt-update-enabled', 'value'),
+        Output('sys-mgmt-update-schedule-type', 'value'),
+        Output('sys-mgmt-update-interval-seconds', 'value'),
+        Output('sys-mgmt-update-cron-expr', 'value'),
+        Output('sys-mgmt-update-run-at', 'value'),
+        Output('sys-mgmt-update-misfire-grace', 'value'),
     ],
     Input('syscode-table', 'nClicksButton'),
     State('syscode-table', 'clickedCustom'),
@@ -255,7 +395,7 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
         return [
             True,
             syscode,
-        ] + [dash.no_update] * 7
+        ] + [dash.no_update] * 13
     elif clickedCustom.startswith('detail:'):
         # detail:<syscode>:<sysname>
         try:
@@ -269,7 +409,7 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
             set_props('main-dcc-url', {'pathname': pathname, 'search': search})
         except Exception:
             pass
-        return [dash.no_update] * 9
+        return [dash.no_update] * 15
     elif clickedCustom.startswith('update:'):
         module_info = dao_sys.get_syscode_by_code(syscode)
         if module_info:
@@ -281,8 +421,14 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
                 module_info['host'],
                 module_info.get('remark', ''),
                 str(module_info.get('flag', '') or ''),
+                module_info.get('enabled', True),
+                str(module_info.get('schedule_type', 'interval') or 'interval'),
+                module_info.get('interval_seconds', ''),
+                module_info.get('cron_expr', ''),
+                module_info.get('run_at', ''),
+                module_info.get('misfire_grace_seconds', ''),
             ]
-    return [dash.no_update] * 9
+    return [dash.no_update] * 15
 
 
 # 更新模块
@@ -296,13 +442,35 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
         State('sys-mgmt-update-host', 'value'),
         State('sys-mgmt-update-remark', 'value'),
         State('sys-mgmt-update-flag', 'value'),
+        State('sys-mgmt-update-enabled', 'value'),
+        State('sys-mgmt-update-schedule-type', 'value'),
+        State('sys-mgmt-update-interval-seconds', 'value'),
+        State('sys-mgmt-update-cron-expr', 'value'),
+        State('sys-mgmt-update-run-at', 'value'),
+        State('sys-mgmt-update-misfire-grace', 'value'),
     ],
     prevent_initial_call=True,
 )
-def update_sys(okCounts, syscode, sysname, launch, host, remark, flag):
-    if not syscode or not sysname or not launch or not host or not flag:
+def update_sys(okCounts, syscode, sysname, launch, host, remark, flag, enabled, schedule_type, interval_seconds, cron_expr, run_at, misfire_grace):
+    if not syscode or not sysname or not launch or not host or not flag or enabled is None or not schedule_type:
         from dash_components import MessageManager
         MessageManager.warning(content='请填写所有必填项！')
+        return dash.no_update
+    
+    # 验证调度类型相关的必填字段
+    if schedule_type == 'interval' and not interval_seconds:
+        from dash_components import MessageManager
+        MessageManager.warning(content='间隔调度类型必须填写间隔秒数！')
+        return dash.no_update
+    
+    if schedule_type == 'cron' and not cron_expr:
+        from dash_components import MessageManager
+        MessageManager.warning(content='Cron调度类型必须填写Cron表达式！')
+        return dash.no_update
+    
+    if schedule_type == 'scheduled' and not run_at:
+        from dash_components import MessageManager
+        MessageManager.warning(content='定时调度类型必须填写运行时间！')
         return dash.no_update
     
     success = dao_sys.update_syscode(
@@ -311,7 +479,13 @@ def update_sys(okCounts, syscode, sysname, launch, host, remark, flag):
         launch=launch.strip(),
         host=host.strip(),
         remark=(remark or '').strip(),
-        flag=str(flag)
+        flag=str(flag),
+        enabled=bool(enabled),
+        schedule_type=str(schedule_type),
+        interval_seconds=int(interval_seconds or 0),
+        cron_expr=(cron_expr or '').strip(),
+        run_at=(run_at or '').strip(),
+        misfire_grace_seconds=int(misfire_grace or 300)
     )
     
     if success:
@@ -323,6 +497,11 @@ def update_sys(okCounts, syscode, sysname, launch, host, remark, flag):
                 'key': i['syscode'],
                 **i,
                 'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
+                'enabled_label': ENABLED_LABELS.get(i.get('enabled', True), '启用'),
+                'schedule_type_label': SCHEDULE_TYPE_LABELS.get(str(i.get('schedule_type', 'interval')), '间隔调度'),
+                'interval_seconds': i.get('interval_seconds', ''),
+                'cron_expr': i.get('cron_expr', ''),
+                'run_at': i.get('run_at', ''),
                 'operation': [
                     {
                         'content': '详情',
@@ -369,6 +548,11 @@ def delete_sys(okCounts, syscode):
                 'key': i['syscode'],
                 **i,
                 'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
+                'enabled_label': ENABLED_LABELS.get(i.get('enabled', True), '启用'),
+                'schedule_type_label': SCHEDULE_TYPE_LABELS.get(str(i.get('schedule_type', 'interval')), '间隔调度'),
+                'interval_seconds': i.get('interval_seconds', ''),
+                'cron_expr': i.get('cron_expr', ''),
+                'run_at': i.get('run_at', ''),
                 'operation': [
                     {
                         'content': '详情',
@@ -406,14 +590,37 @@ def delete_sys(okCounts, syscode):
     State('new-launch-input', 'value'),
     State('new-host-input', 'value'),
     State('new-remark-input', 'value'),
+    State('new-flag-select', 'value'),
+    State('new-enabled-radio', 'value'),
+    State('new-schedule-type-select', 'value'),
+    State('new-interval-seconds-input', 'value'),
+    State('new-cron-expr-input', 'value'),
+    State('new-run-at-input', 'value'),
+    State('new-misfire-grace-input', 'value'),
     ],
     prevent_initial_call=True,
 )
-def add_sys(okCounts, syscode, sysname, launch, host, remark):
+def add_sys(okCounts, syscode, sysname, launch, host, remark, flag, enabled, schedule_type, interval_seconds, cron_expr, run_at, misfire_grace):
     """新增模块"""
-    if not syscode or not sysname or not launch or not host:
+    if not syscode or not sysname or not launch or not host or not flag or enabled is None or not schedule_type:
         from dash_components import MessageManager
         MessageManager.warning(content='请填写所有必填项！')
+        return dash.no_update
+    
+    # 验证调度类型相关的必填字段
+    if schedule_type == 'interval' and not interval_seconds:
+        from dash_components import MessageManager
+        MessageManager.warning(content='间隔调度类型必须填写间隔秒数！')
+        return dash.no_update
+    
+    if schedule_type == 'cron' and not cron_expr:
+        from dash_components import MessageManager
+        MessageManager.warning(content='Cron调度类型必须填写Cron表达式！')
+        return dash.no_update
+    
+    if schedule_type == 'scheduled' and not run_at:
+        from dash_components import MessageManager
+        MessageManager.warning(content='定时调度类型必须填写运行时间！')
         return dash.no_update
     
     success = dao_sys.insert_syscode(
@@ -421,7 +628,14 @@ def add_sys(okCounts, syscode, sysname, launch, host, remark):
         sysname=sysname.strip(),
         launch=launch.strip(),
         host=host.strip(),
-        remark=(remark or '').strip()
+        remark=(remark or '').strip(),
+        flag=str(flag),
+        enabled=bool(enabled),
+        schedule_type=str(schedule_type),
+        interval_seconds=int(interval_seconds or 0),
+        cron_expr=(cron_expr or '').strip(),
+        run_at=(run_at or '').strip(),
+        misfire_grace_seconds=int(misfire_grace or 300)
     )
     
     if success:
@@ -433,6 +647,11 @@ def add_sys(okCounts, syscode, sysname, launch, host, remark):
                 'key': i['syscode'],
                 **i,
                 'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
+                'enabled_label': ENABLED_LABELS.get(i.get('enabled', True), '启用'),
+                'schedule_type_label': SCHEDULE_TYPE_LABELS.get(str(i.get('schedule_type', 'interval')), '间隔调度'),
+                'interval_seconds': i.get('interval_seconds', ''),
+                'cron_expr': i.get('cron_expr', ''),
+                'run_at': i.get('run_at', ''),
                 'operation': [
                     {
                         'content': '详情',
@@ -481,6 +700,11 @@ def search_sys(nClicks, search_syscode, search_sysname):
             'key': i['syscode'],
             **i,
             'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
+            'enabled_label': ENABLED_LABELS.get(i.get('enabled', True), '启用'),
+            'schedule_type_label': SCHEDULE_TYPE_LABELS.get(str(i.get('schedule_type', 'manual')), '手动'),
+            'interval_seconds': i.get('interval_seconds', ''),
+            'cron_expr': i.get('cron_expr', ''),
+            'next_run': i.get('next_run', ''),
             'operation': [
                 {
                     'content': '详情',
@@ -513,7 +737,7 @@ def search_sys(nClicks, search_syscode, search_sysname):
 def open_add_module_modal(nClicks):
     return True
 
-# 新增模块提交（点击新增弹窗的“提交”按钮）
+# 新增模块提交（点击新增弹窗的"提交"按钮）
 @app.callback(
     Output('add-module-modal', 'visible', allow_duplicate=True),
     Output('syscode-table', 'data', allow_duplicate=True),
@@ -523,21 +747,49 @@ def open_add_module_modal(nClicks):
     State('new-launch-input', 'value'),
     State('new-host-input', 'value'),
     State('new-remark-input', 'value'),
+    State('new-flag-select', 'value'),
+    State('new-enabled-radio', 'value'),
+    State('new-schedule-type-select', 'value'),
+    State('new-interval-seconds-input', 'value'),
+    State('new-cron-expr-input', 'value'),
+    State('new-run-at-input', 'value'),
+    State('new-misfire-grace-input', 'value'),
     prevent_initial_call=True,
 )
-def submit_add_module(nClicks, syscode, sysname, launch, host, remark):
+def submit_add_module(nClicks, syscode, sysname, launch, host, remark, flag, enabled, schedule_type, interval_seconds, cron_expr, run_at, misfire_grace):
     from dash_components import MessageManager
     if not nClicks:
         return dash.no_update, dash.no_update
-    if not syscode or not sysname or not launch or not host:
+    if not syscode or not sysname or not launch or not host or not flag or enabled is None or not schedule_type:
         MessageManager.warning(content='请填写所有必填项！')
         return dash.no_update, dash.no_update
+    
+    # 验证调度类型相关的必填字段
+    if schedule_type == 'interval' and not interval_seconds:
+        MessageManager.warning(content='间隔调度类型必须填写间隔秒数！')
+        return dash.no_update, dash.no_update
+    
+    if schedule_type == 'cron' and not cron_expr:
+        MessageManager.warning(content='Cron调度类型必须填写Cron表达式！')
+        return dash.no_update, dash.no_update
+    
+    if schedule_type == 'scheduled' and not run_at:
+        MessageManager.warning(content='定时调度类型必须填写运行时间！')
+        return dash.no_update, dash.no_update
+    
     ok = dao_sys.insert_syscode(
         syscode=syscode.strip(),
         sysname=sysname.strip(),
         launch=launch.strip(),
         host=host.strip(),
         remark=(remark or '').strip(),
+        flag=str(flag),
+        enabled=bool(enabled),
+        schedule_type=str(schedule_type),
+        interval_seconds=int(interval_seconds or 0),
+        cron_expr=(cron_expr or '').strip(),
+        run_at=(run_at or '').strip(),
+        misfire_grace_seconds=int(misfire_grace or 300)
     )
     if not ok:
         MessageManager.warning(content='系统编码已存在，请更换！')
@@ -548,7 +800,18 @@ def submit_add_module(nClicks, syscode, sysname, launch, host, remark):
         {
             'key': i['syscode'],
             **i,
+            'flag_label': FLAG_LABELS.get(str(i.get('flag', '')) , str(i.get('flag', ''))),
+            'enabled_label': ENABLED_LABELS.get(i.get('enabled', True), '启用'),
+            'schedule_type_label': SCHEDULE_TYPE_LABELS.get(str(i.get('schedule_type', 'manual')), '手动'),
+            'interval_seconds': i.get('interval_seconds', ''),
+            'cron_expr': i.get('cron_expr', ''),
+            'next_run': i.get('next_run', ''),
             'operation': [
+                {
+                    'content': '详情',
+                    'type': 'primary',
+                    'custom': 'detail:' + i['syscode'] + ':' + i['sysname'],
+                },
                 {
                     'content': t__default('编辑'),
                     'type': 'primary',

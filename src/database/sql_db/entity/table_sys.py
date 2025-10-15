@@ -1,4 +1,4 @@
-from peewee import CharField, Model, TextField
+from peewee import CharField, Model, TextField, BooleanField, IntegerField
 from ..conn import db
 
 
@@ -26,6 +26,14 @@ class Syscode(BaseModel):
     days = CharField(max_length=5, default='', help_text='天数')
     host = CharField(max_length=50, default='', help_text='主机')
     remark = TextField(null=True, help_text='备注')
+    enabled = BooleanField(default=True, help_text='是否启用')
+    schedule_type = CharField(max_length=20, default='interval', help_text='调度类型')
+    interval_seconds = IntegerField(default=0, help_text='间隔秒数')
+    cron_expr = CharField(max_length=100, default='', help_text='Cron表达式')
+    run_at = CharField(max_length=100, default='', help_text='运行时间')
+    next_run = CharField(max_length=100, default='', help_text='下次运行时间')
+    misfire_grace_seconds = IntegerField(default=300, help_text='错失容忍秒数')
+    cancel_requested = BooleanField(default=False, help_text='是否请求取消')
 
     class Meta:
         table_name = 't_syscode'

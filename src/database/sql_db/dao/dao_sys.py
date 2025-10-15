@@ -229,20 +229,34 @@ def get_function_list(syscode="", sysname="") -> List[Dict]:
     return list(query.dicts())
 
 
-def insert_syscode(syscode: str, sysname: str, host: str, launch:str,remark:str) -> bool:
+def insert_syscode(syscode: str, sysname: str, host: str, launch: str, remark: str, flag: str = "99", enabled: bool = True, schedule_type: str = "interval", interval_seconds: int = 0, cron_expr: str = "", run_at: str = "", misfire_grace_seconds: int = 300) -> bool:
     try:
         # 检查是否已存在相同的 syscode，存在则不插入，并告警
         if Syscode.select().where(Syscode.syscode == syscode).exists():
             logger.error(f"Syscode {syscode} already exists, skipping insert.")
             return False
-        Syscode.create(id=getDateTimeGUID(),syscode=syscode, sysname=sysname, host=host, launch=launch, remark=remark,flag="99")
+        Syscode.create(
+            id=getDateTimeGUID(),
+            syscode=syscode, 
+            sysname=sysname, 
+            host=host, 
+            launch=launch, 
+            remark=remark,
+            flag=flag,
+            enabled=enabled,
+            schedule_type=schedule_type,
+            interval_seconds=interval_seconds,
+            cron_expr=cron_expr,
+            run_at=run_at,
+            misfire_grace_seconds=misfire_grace_seconds
+        )
         return True
     except IntegrityError as e:
         logger.error(f"Insert syscode failed: {e}")
         return False
 
 
-def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: str, flag: str) -> bool:
+def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: str, flag: str, enabled: bool = True, schedule_type: str = "interval", interval_seconds: int = 0, cron_expr: str = "", run_at: str = "", misfire_grace_seconds: int = 300) -> bool:
     """更新系统模块信息"""
     try:
         query = Syscode.update(
@@ -250,7 +264,13 @@ def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: s
             host=host,
             launch=launch,
             remark=remark,
-            flag=flag
+            flag=flag,
+            enabled=enabled,
+            schedule_type=schedule_type,
+            interval_seconds=interval_seconds,
+            cron_expr=cron_expr,
+            run_at=run_at,
+            misfire_grace_seconds=misfire_grace_seconds
         ).where(Syscode.syscode == syscode)
         
         affected_rows = query.execute()
@@ -283,7 +303,15 @@ def get_syscode_by_code(syscode: str) -> Optional[Dict]:
                 'host': syscode_obj.host,
                 'launch': syscode_obj.launch,
                 'remark': syscode_obj.remark,
-                'flag': syscode_obj.flag
+                'flag': syscode_obj.flag,
+                'enabled': syscode_obj.enabled,
+                'schedule_type': syscode_obj.schedule_type,
+                'interval_seconds': syscode_obj.interval_seconds,
+                'cron_expr': syscode_obj.cron_expr,
+                'run_at': syscode_obj.run_at,
+                'next_run': syscode_obj.next_run,
+                'misfire_grace_seconds': syscode_obj.misfire_grace_seconds,
+                'cancel_requested': syscode_obj.cancel_requested
             }
         return None
     except Exception as e:
