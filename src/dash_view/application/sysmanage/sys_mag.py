@@ -9,6 +9,7 @@ from dash import ctx, set_props
 from urllib.parse import quote
 from dash_components import Card, Table
 from i18n import t__default
+import re
 title='系统管理'
 icon= None
 order=2
@@ -480,6 +481,11 @@ def update_sys(okCounts, syscode, sysname, launch, host, remark, flag, enabled, 
         from dash_components import MessageManager
         MessageManager.warning(content='定时调度类型必须填写运行时间！')
         return dash.no_update
+    # 校验date格式：14位纯数字 YYYYMMDDHHMMSS
+    if schedule_type == 'date' and run_at and not re.fullmatch(r"\d{14}", str(run_at).strip()):
+        from dash_components import MessageManager
+        MessageManager.warning(content='运行时间格式错误，应为14位数字：YYYYMMDDHHMMSS')
+        return dash.no_update
     
     success = dao_sys.update_syscode(
         syscode=syscode,
@@ -637,6 +643,11 @@ def add_sys(okCounts, syscode, sysname, launch, host, remark, flag, enabled, sch
     if schedule_type == 'date' and not run_at:
         from dash_components import MessageManager
         MessageManager.warning(content='定时调度类型必须填写运行时间！')
+        return dash.no_update
+    # 校验date格式：14位纯数字 YYYYMMDDHHMMSS
+    if schedule_type == 'date' and run_at and not re.fullmatch(r"\d{14}", str(run_at).strip()):
+        from dash_components import MessageManager
+        MessageManager.warning(content='运行时间格式错误，应为14位数字：YYYYMMDDHHMMSS')
         return dash.no_update
     
     success = dao_sys.insert_syscode(
@@ -844,6 +855,10 @@ def submit_add_module(nClicks, syscode, sysname, launch, host, remark, flag, ena
     
     if schedule_type == 'date' and not run_at:
         MessageManager.warning(content='定时调度类型必须填写运行时间！')
+        return dash.no_update, dash.no_update
+    # 校验date格式：14位纯数字 YYYYMMDDHHMMSS
+    if schedule_type == 'date' and run_at and not re.fullmatch(r"\d{14}", str(run_at).strip()):
+        MessageManager.warning(content='运行时间格式错误，应为14位数字：YYYYMMDDHHMMSS')
         return dash.no_update, dash.no_update
     
     ok = dao_sys.insert_syscode(
