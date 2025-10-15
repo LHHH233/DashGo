@@ -39,6 +39,18 @@ def render_content(menu_access: MenuAccess, **kwargs):
     # 仅获取第一页数据与总数（服务端分页）
     total_count, page_data = dao_sys.get_sys_info_data(syscode=syscode, pageno=0, rows=default_page_size)
     
+    def color_for_infotype(value: str) -> str:
+        key = str(value or '').strip().lower()
+        if key in ['info', '信息', 'i']:
+            return '#52c41a'  # 绿
+        if key in ['task', 't']:
+            return '#52c41a'  # 绿
+        if key in ['warning', 'warn', 'w']:
+            return '#faad14'  # 黄
+        if key in ['error', 'e']:
+            return '#ff4d4f'  # 红
+        return '#d9d9d9'
+
     return [
         # 存储syscode供回调使用
         dcc.Store(id='system-detail-syscode-store', data=syscode),
@@ -66,18 +78,17 @@ def render_content(menu_access: MenuAccess, **kwargs):
                     {
                         'key': f"{i['infotime']}_{i['infotype']}_{idx}",
                         'infotime': i['infotime'],
-                        'infotype': html.Span(style={
-                            'display': 'inline-block',
-                            'width': '16px',
-                            'height': '16px',
-                            'borderRadius': '50%',
-                            'backgroundColor': (
-                                '#52c41a' if str(i['infotype']).strip().lower() in ['info', '信息', 'i'] else (
-                                '#faad14' if str(i['infotype']).strip().lower() in ['task', 't'] else (
-                                '#ff4d4f' if str(i['infotype']).strip().lower() in ['warning', 'warn', 'w'] else '#d9d9d9'
-                            ))),
-                            'boxShadow': '0 0 0 2px rgba(255, 255, 255, 0.45)'
-                        }),
+                        'infotype': fac.AntdSpace([
+                            html.Span(style={
+                                'display': 'inline-block',
+                                'width': '10px',
+                                'height': '10px',
+                                'borderRadius': '50%',
+                                'backgroundColor': color_for_infotype(i.get('infotype')),
+                                'boxShadow': '0 0 0 2px rgba(255, 255, 255, 0.45)'
+                            }),
+                            fac.AntdText(i['infotype'])
+                        ], align='center', size='small'),
                         'infotext': i['infotext'],
                     }
                     for idx, i in enumerate(page_data)
