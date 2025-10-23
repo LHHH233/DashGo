@@ -343,6 +343,18 @@ def render_content(menu_access, **kwargs):
                                 fac.AntdInput(id='sys-mgmt-update-remark', placeholder='备注', allowClear=True),
                                 label='备注'
                             ),
+                            fac.AntdFormItem(
+                                fac.AntdSelect(
+                                    id='sys-mgmt-update-cancel-requested',
+                                    options=[
+                                        {'label': '运行', 'value': '0'},
+                                        {'label': '停止', 'value': '1'},
+                                    ],
+                                    placeholder='请选择运行状态'
+                                ),
+                                label='运行状态',
+                                required=True
+                            ),
                         ],
                         layout='vertical',
                         id='edit-module-form'
@@ -392,6 +404,7 @@ def render_content(menu_access, **kwargs):
         Output('sys-mgmt-update-cron-expr', 'value'),
         Output('sys-mgmt-update-run-at', 'value'),
         Output('sys-mgmt-update-misfire-grace', 'value'),
+        Output('sys-mgmt-update-cancel-requested', 'value'),
     ],
     Input('syscode-table', 'nClicksButton'),
     State('syscode-table', 'clickedCustom'),
@@ -404,7 +417,7 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
         return [
             True,
             syscode,
-        ] + [dash.no_update] * 13
+        ] + [dash.no_update] * 14
     elif clickedCustom.startswith('detail:'):
         # detail:<syscode>:<sysname>
         try:
@@ -418,7 +431,7 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
             set_props('main-dcc-url', {'pathname': pathname, 'search': search})
         except Exception:
             pass
-        return [dash.no_update] * 15
+        return [dash.no_update] * 16
     elif clickedCustom.startswith('update:'):
         module_info = dao_sys.get_syscode_by_code(syscode)
         if module_info:
@@ -436,8 +449,9 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
                 str(module_info.get('cron_expr', '') or ''),
                 str(module_info.get('run_at', '') or ''),
                 str(module_info.get('misfire_grace_seconds', '') or ''),
+                ('1' if module_info.get('cancel_requested', False) else '0'),
             ]
-    return [dash.no_update] * 15
+    return [dash.no_update] * 16
 
 
 # 更新模块
@@ -457,10 +471,11 @@ def update_delete_sys(nClicksButton, clickedCustom: str):
         State('sys-mgmt-update-cron-expr', 'value'),
         State('sys-mgmt-update-run-at', 'value'),
         State('sys-mgmt-update-misfire-grace', 'value'),
+        State('sys-mgmt-update-cancel-requested', 'value'),
     ],
     prevent_initial_call=True,
 )
-def update_sys(okCounts, syscode, sysname, launch, host, remark, flag, enabled, schedule_type, interval_seconds, cron_expr, run_at, misfire_grace):
+def update_sys(okCounts, syscode, sysname, launch, host, remark, flag, enabled, schedule_type, interval_seconds, cron_expr, run_at, misfire_grace, cancel_requested):
     if not syscode or not sysname or not launch or not host or not flag or enabled is None or not schedule_type:
         from dash_components import MessageManager
         MessageManager.warning(content='请填写所有必填项！')
@@ -494,12 +509,13 @@ def update_sys(okCounts, syscode, sysname, launch, host, remark, flag, enabled, 
         host=host.strip(),
         remark=(remark or '').strip(),
         flag=str(flag),
-        enabled=bool(enabled),
+        enabled=(enabled == '1'),
         schedule_type=str(schedule_type),
         interval_seconds=int(interval_seconds or 0),
         cron_expr=(cron_expr or '').strip(),
         run_at=(run_at or '').strip(),
-        misfire_grace_seconds=int(misfire_grace or 300)
+        misfire_grace_seconds=int(misfire_grace or 300),
+        cancel_requested=bool(cancel_requested == '1')
     )
     
     if success:
@@ -657,7 +673,7 @@ def add_sys(okCounts, syscode, sysname, launch, host, remark, flag, enabled, sch
         host=host.strip(),
         remark=(remark or '').strip(),
         flag=str(flag),
-        enabled=bool(enabled),
+        enabled=(enabled == '1'),
         schedule_type=str(schedule_type),
         interval_seconds=int(interval_seconds or 0),
         cron_expr=(cron_expr or '').strip(),
@@ -868,7 +884,7 @@ def submit_add_module(nClicks, syscode, sysname, launch, host, remark, flag, ena
         host=host.strip(),
         remark=(remark or '').strip(),
         flag=str(flag),
-        enabled=bool(enabled),
+        enabled=(enabled == '1'),
         schedule_type=str(schedule_type),
         interval_seconds=int(interval_seconds or 0),
         cron_expr=(cron_expr or '').strip(),

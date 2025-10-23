@@ -256,7 +256,7 @@ def insert_syscode(syscode: str, sysname: str, host: str, launch: str, remark: s
         return False
 
 
-def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: str, flag: str, enabled: bool = True, schedule_type: str = "interval", interval_seconds: int = 0, cron_expr: str = "", run_at: str = "", misfire_grace_seconds: int = 300) -> bool:
+def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: str, flag: str, enabled: bool = True, schedule_type: str = "interval", interval_seconds: int = 0, cron_expr: str = "", run_at: str = "", misfire_grace_seconds: int = 300, cancel_requested: bool = False) -> bool:
     """更新系统模块信息"""
     try:
         query = Syscode.update(
@@ -270,7 +270,8 @@ def update_syscode(syscode: str, sysname: str, host: str, launch: str, remark: s
             interval_seconds=interval_seconds,
             cron_expr=cron_expr,
             run_at=run_at,
-            misfire_grace_seconds=misfire_grace_seconds
+            misfire_grace_seconds=misfire_grace_seconds,
+            cancel_requested=cancel_requested
         ).where(Syscode.syscode == syscode)
         
         affected_rows = query.execute()
@@ -499,5 +500,102 @@ def get_all_task_info_by_syscode(syscode: str) -> List[Dict]:
     except Exception as e:
         logger.error(f"获取系统 {syscode} 的任务信息失败: {e}")
         return []
+
+
+# ========== 系统参数管理相关函数 ==========
+
+def get_para_list(host="", syspara="") -> List[Dict]:
+    """获取参数列表，支持主机和参数名称过滤"""
+    try:
+        query = Tpara.select()
+        
+        if host:
+            query = query.where(Tpara.host.contains(host.strip()))
+        
+        if syspara:
+            query = query.where(Tpara.syspara.contains(syspara.strip()))
+        
+        query = query.order_by(Tpara.host, Tpara.syspara)
+        
+        result = list(query.dicts())
+        logger.info(f"成功获取 {len(result)} 条参数数据")
+        return result
+        
+    except Exception as e:
+        logger.error(f"获取参数列表失败: {e}")
+        return []
+
+
+def insert_para(host: str, syspara: str, paravalue: str, remark: str = "") -> bool:
+    """新增参数"""
+    try:
+        Tpara.create(
+            id=getDateTimeGUID(),
+            host=host.strip(),
+            syspara=syspara.strip(),
+            paravalue=paravalue.strip(),
+            remark=(remark or '').strip()
+        )
+        logger.info(f"成功新增参数: {syspara}")
+        return True
+    except Exception as e:
+        logger.error(f"新增参数失败: {e}")
+        return False
+
+
+def update_para(id: str, host: str, syspara: str, paravalue: str, remark: str = "") -> bool:
+    """更新参数"""
+    try:
+        query = Tpara.update(
+            host=host.strip(),
+            syspara=syspara.strip(),
+            paravalue=paravalue.strip(),
+            remark=(remark or '').strip()
+        ).where(Tpara.id == id)
+        
+        affected_rows = query.execute()
+        if affected_rows > 0:
+            logger.info(f"成功更新参数: {syspara}")
+            return True
+        else:
+            logger.warning(f"未找到要更新的参数: {id}")
+            return False
+    except Exception as e:
+        logger.error(f"更新参数失败: {e}")
+        return False
+
+
+def delete_para(id: str) -> bool:
+    """删除参数"""
+    try:
+        query = Tpara.delete().where(Tpara.id == id)
+        affected_rows = query.execute()
+        if affected_rows > 0:
+            logger.info(f"成功删除参数: {id}")
+            return True
+        else:
+            logger.warning(f"未找到要删除的参数: {id}")
+            return False
+    except Exception as e:
+        logger.error(f"删除参数失败: {e}")
+        return False
+
+
+def get_para_by_id(id: str) -> Optional[Dict]:
+    """根据ID获取单个参数详情"""
+    try:
+        para_obj = Tpara.select().where(Tpara.id == id).first()
+        if para_obj:
+            return {
+                'id': para_obj.id,
+                'host': para_obj.host,
+                'syspara': para_obj.syspara,
+                'paravalue': para_obj.paravalue,
+                'remark': para_obj.remark
+            }
+        return None
+    except Exception as e:
+        logger.error(f"获取参数详情失败: {e}")
+        return None
 
 

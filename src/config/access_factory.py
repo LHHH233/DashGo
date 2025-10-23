@@ -8,9 +8,9 @@ from dash_view.application.setting_ import notify_api, listen_api
 
 ################## 【开始】此处导入您的应用 ###################
 from dash_view.application.example_app import subapp1, subapp2
-from dash_view.application.sysmanage import sys_mag, system_detail
+from dash_view.application.sysmanage import sys_mag, system_detail, para_mgmt
 
-apps = [subapp1, subapp2, sys_mag, system_detail]
+apps = [subapp1, subapp2, sys_mag, system_detail, para_mgmt]
 
 ################## 【结束】此处导入您的应用 ###################
 
@@ -68,6 +68,7 @@ class AccessFactory:
         '任务日志-页面',
         '通知接口-页面',
         '监听接口-页面',
+        '系统参数管理-页面',
     )
 
     # 内置可以分配的权限
