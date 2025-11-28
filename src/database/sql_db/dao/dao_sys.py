@@ -380,6 +380,20 @@ def get_cache_info() -> Dict:
         'cache_timeout': _cache_timeout
     }
 
+def _derive_status_from_infotype(infotype: Optional[str]) -> str:
+    """根据 infotype 字段推导运行状态标签"""
+    level = (infotype or '').strip().lower()
+    if not level:
+        return '未知'
+    if level in ('error', 'e', 'fail', 'failed'):
+        return '异常'
+    if level in ('warning', 'warn', 'w'):
+        return '告警'
+    if level in ('task', 't', 'info', 'i', 'success', 'ok'):
+        return '正常'
+    return infotype
+
+
 def get_system_monitor_data() -> List[Dict]:
     """专门用于任务监控界面的数据获取函数
     仿照系统管理页面的简单查询方式：
@@ -391,7 +405,7 @@ def get_system_monitor_data() -> List[Dict]:
         # 第一步：从Syscode表获取所有有效系统的基本信息
         syscode_query = (
             Syscode
-            .select(Syscode.syscode, Syscode.sysname, Syscode.host)
+            .select(Syscode.syscode, Syscode.sysname, Syscode.host, Syscode.launch)
             .where(Syscode.flag != '99')
             .order_by(Syscode.flag, Syscode.syscode)
         )
@@ -401,6 +415,7 @@ def get_system_monitor_data() -> List[Dict]:
             syscode = syscode_row.syscode
             sysname = syscode_row.sysname or '未设置'
             host = syscode_row.host or '未设置'
+            launch = syscode_row.launch or '未设置'
             
             # 第二步：查询该系统的SysState表数据
             sysstate_data = None
@@ -454,11 +469,15 @@ def get_system_monitor_data() -> List[Dict]:
                     logger.warning(f"获取TInfo表补充数据失败 for syscode {syscode}: {e}")
             
             # 构建结果数据
+            infotype_value = sysstate_data.get('infotype') if sysstate_data else '未设置'
+
             result.append({
                 'syscode': syscode,
                 'sysname': sysname,
                 'host': host,
-                'infotype': sysstate_data.get('infotype') if sysstate_data else '未设置',
+                'launch': launch,
+                'status': _derive_status_from_infotype(infotype_value),
+                'infotype': infotype_value,
                 'taskdate': sysstate_data.get('taskdate') if sysstate_data else '未设置',
                 'lastdatetime': sysstate_data.get('lastdatetime') if sysstate_data else '未设置',
                 'infotext': sysstate_data.get('infotext') if sysstate_data else '暂无信息',
@@ -469,6 +488,30 @@ def get_system_monitor_data() -> List[Dict]:
         
     except Exception as e:
         logger.error(f"获取任务监控数据失败: {e}")
+        return []
+
+
+def get_unique_host_ips() -> List[str]:
+    """获取唯一的主机IP列表"""
+    try:
+        query = (
+            Syscode
+            .select(Syscode.host)
+            .where((Syscode.host.is_null(False)) & (Syscode.host != ''))
+            .distinct()
+            .order_by(Syscode.host)
+        )
+
+        hosts = []
+        for row in query:
+            host = (row.host or '').strip()
+            if host:
+                hosts.append(host)
+
+        logger.info(f"成功获取 {len(hosts)} 个唯一主机IP")
+        return hosts
+    except Exception as e:
+        logger.error(f"获取唯一主机IP失败: {e}")
         return []
 
 

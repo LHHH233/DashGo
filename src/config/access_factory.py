@@ -1,6 +1,6 @@
 # 本应用的权限工厂，此处手动导入应用模块 - 内置应用，请勿修改
 from dash_view.application.access_ import role_mgmt, user_mgmt, group_auth, group_mgmt
-from dash_view.application.dashboard_ import workbench, monitor, task_monitor
+from dash_view.application.dashboard_ import workbench, monitor, task_monitor, system_monitor
 from dash_view.application.person_ import personal_info
 from dash_view.application.message_ import announcement
 from dash_view.application.task_ import task_mgmt, task_log
@@ -29,6 +29,7 @@ class AccessFactory:
         workbench,
         monitor,
         task_monitor,
+        system_monitor,
         personal_info,
         announcement,
         task_mgmt,
@@ -53,6 +54,7 @@ class AccessFactory:
         '工作台-页面',
         '监控页-页面',
         '系统详情-页面',
+        '系统监控-页面',
     )
 
     # 团队管理员默认权限
